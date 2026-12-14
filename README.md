@@ -2,7 +2,7 @@
 
 Code:
 [![Gem Version](https://badge.fury.io/rb/browse-everything.png)](http://badge.fury.io/rb/browse-everything)
-[![CircleCI](https://circleci.com/gh/samvera/browse-everything.svg?style=svg)](https://circleci.com/gh/samvera/browse-everything)
+[![CI](https://github.com/samvera/browse-everything/actions/workflows/ci.yml/badge.svg)](https://github.com/samvera/browse-everything/actions/workflows/ci.yml)
 
 Docs:
 [![Contribution Guidelines](http://img.shields.io/badge/CONTRIBUTING-Guidelines-blue.svg)](./CONTRIBUTING.md)
