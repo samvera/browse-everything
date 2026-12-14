@@ -1,6 +1,17 @@
 ### Unreleased (2.0.0)
+
+- Turbo (Hotwire) support:
+  - `data-toggle="browse-everything"` buttons are set up after Turbo Drive visits and in content
+    loaded by Turbo Frames, not just on the first page load.
+  - `$.fn.browseEverything` is defined as soon as the script loads, rather than on jQuery DOM
+    ready, so it can be called from a `turbo:load` handler on a first page load.
+  - Opening browse-everything works on a page restored from the Turbo or Turbolinks cache.
+  - An open browse-everything modal is removed before Turbo or Turbolinks caches the page, so it
+    isn't restored when the user comes back.
+
 - Calling `.browseEverything()` more than once for the same element now cleanly replaces first
   init with second, instead of installing double click handlers.
+
 - Fix: the engine's asset precompile declarations could be lost depending on gem load order
   (sprockets-rails resets the precompile list when it loads), making the OAuth callback page
   raise `Sprockets::Rails::Helper::AssetNotPrecompiledError`. They are now set in an initializer.

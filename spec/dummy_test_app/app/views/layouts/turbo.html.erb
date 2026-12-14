@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Dummy (Turbo)</title>
+    <%= csrf_meta_tags %>
+
+    <%= stylesheet_link_tag 'application', media: 'all' %>
+    <%# Same stack as application.js, but with Turbo instead of Turbolinks and rails-ujs %>
+    <%= javascript_include_tag 'turbo_application' %>
+    <%# turbo-rails ships Turbo as an ES module, so it can't be //= required into a manifest %>
+    <script type="module" src="<%= asset_path('turbo.min.js') %>"></script>
+  </head>
+
+  <body>
+    <%= yield %>
+  </body>
+</html>
