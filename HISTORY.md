@@ -1,3 +1,8 @@
+### Unreleased (2.0.0)
+- Fix: the engine's asset precompile declarations could be lost depending on gem load order
+  (sprockets-rails resets the precompile list when it loads), making the OAuth callback page
+  raise `Sprockets::Rails::Helper::AssetNotPrecompiledError`. They are now set in an initializer.
+
 ### 0.10.5 (2016-09-23)
   Fix naming conflict that broke the `context` option in 0.10.4.
 
