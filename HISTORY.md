@@ -1,4 +1,6 @@
 ### Unreleased (2.0.0)
+- Calling `.browseEverything()` more than once for the same element no longer opens the browser
+  more than once per click.
 - Fix: the engine's asset precompile declarations could be lost depending on gem load order
   (sprockets-rails resets the precompile list when it loads), making the OAuth callback page
   raise `Sprockets::Rails::Helper::AssetNotPrecompiledError`. They are now set in an initializer.

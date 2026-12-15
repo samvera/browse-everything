@@ -269,7 +269,8 @@ $(function () {
       ctx = initialize(this[0], options);
     }
 
-    $(this).click(function () {
+    // .off first, so calling this again for the same element doesn't open the browser twice per click
+    $(this).off('click.browseEverything').on('click.browseEverything', function () {
       dialog.data('ev-state', ctx);
       return dialog.load(ctx.opts.route, function () {
         setTimeout(refreshFiles, 50);
