@@ -24,6 +24,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'googleauth', '>= 0.6.6', '< 2.0'
   spec.add_dependency 'rails', '>= 7.2', '< 8.2'
   spec.add_dependency 'faraday', "~> 2.0"
+  spec.add_dependency "ostruct" # no longer included in stdlib default
 
   # Development dependencies include dependencies necessary for running
   # the dummy test app at ./spec/dummy_test_app
