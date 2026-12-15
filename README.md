@@ -179,48 +179,57 @@ In order to connect to a provider like [Dropbox](http://www.dropbox.com),
 
 ### Views
 
-browse-everything can be triggered in two ways -- either via data attributes in an HTML tag or via JavaScript.  Either way, it accepts the same options:
+browse-everything opens from a button on your page, which you set up in one of two ways:
 
-#### Options
+- **Data attributes:** add `data-toggle="browse-everything"` to the button, and browse-everything sets
+  it up when the page loads. No JavaScript to write.
+- **JavaScript:** call `.browseEverything()` on the button yourself. Only this style gives you
+  callbacks, such as when the user selects files or cancels.
+
+Either way, the button takes these options. As data attributes, they're `data-route`, `data-target`,
+`data-context` and `data-accept`.
 
 | Name            | Type            | Default         | Description |
 |-----------------|-----------------|-----------------|----------------------------------------------------------------|
 | route           | path (required) | ''              | The base route of the browse-everything engine.                |
-| target          | xpath or jQuery | null            | A form object to add the results to as hidden fields.          |
+| target          | xpath or jQuery | null            | A form to add the selected files to, as hidden fields.         |
 | context         | text            | null            | App-specific context information (passed with each request)    |
 | accept          | MIME mask       | */*             | A list of acceptable MIME types to browse (e.g., 'video/*')    |
 
-If a `target` is provided, browse-everything will automatically convert the JSON response to a series of hidden form fields
-that can be posted back to Rails to re-create the array on the server side.
+With a `target`, the selected files are added to that form as hidden fields, which post back to Rails
+as the array described in [The Results](#the-results-data-structure).
 
-#### Via data attributes
+#### Init via Data attributes
 
-To trigger browse-everything using data attributes, set the _data-toggle_ attribute to "browse-everything" on the HTML tag.  This tells the javascript where to attach the browse-everything behaviors. Pass in the options using the _data-route_ and _data-target_ attributes, as in `data-target="#myForm"`.
-
-For example:
-
-```html
-<button type="button" data-toggle="browse-everything" data-route="<%=browse_everything_engine.root_path%>"
-  data-target="#myForm" class="btn btn-large btn-success" id="browse">Browse!</button>
+```erb
+<button type="button" data-toggle="browse-everything" data-route="<%= browse_everything_engine.root_path %>"
+  data-target="#myForm" class="btn btn-large btn-success">Browse!</button>
 ```
 
-#### Via JavaScript
+#### Init via JavaScript
 
-To trigger browse-everything via javascript, use the .browseEverything() method to attach the behaviors to DOM elements.
+Call `.browseEverything()` once the page has loaded, and optionally chain on any callbacks you want:
 
 ```javascript
-$('#browse').browseEverything(options)
+$(function() {
+  $('#browse').browseEverything({ route: "/browse", target: "#myForm" })
+    .done(function(data) { /* data: the selected files, see The Results below */ })
+    .cancel(function() { /* the user cancelled */ });
+});
 ```
 
-The options argument should be a JSON object with the route and (optionally) target values set.  For example:
-```javascript
-$('#browse').browseEverything({
-  route: "/browse",
-  target: "#myForm"
-})
-```
+| Callback                             | Called when |
+|--------------------------------------|-------------|
+| `show()`                             | The dialog opens. |
+| `done(data)`                         | The user submits their selection. |
+| `cancel()`                           | The user cancels. |
+| `fail(status, error, responseText)`  | Submitting the selection fails. |
 
-See [JavaScript Methods](https://github.com/samvera/browse-everything/wiki/JavaScript-Methods) for more info on using javascript to trigger browse-everything.
+You can also give the options as data attributes on the button (without `data-toggle`) and call
+`.browseEverything()` with no arguments. That's handy when an option comes from a Rails helper, like
+`data-route="<%= browse_everything_engine.root_path %>"`.
+
+See [JavaScript Methods](https://github.com/samvera/browse-everything/wiki/JavaScript-Methods) for more.
 
 ### The Results (Data Structure)
 
@@ -234,9 +243,7 @@ is a plain object with the following properties:
 | expires            | The expiration date/time of the specified URL. |
 | file_name          | The base name (filename.ext) of the selected file.                                   |
 
-For example, after picking two files from dropbox,
-
-If you initialized browse-everything via JavaScript, the results data passed to the `.done()` callback will look like this:
+For example, after picking two files from Dropbox, the `data` passed to the `.done()` callback looks like this:
 ```json
 [
   {
@@ -250,9 +257,7 @@ If you initialized browse-everything via JavaScript, the results data passed to 
   }
 ]
 ```
-See [JavaScript Methods](https://github.com/samvera/browse-everything/wiki/JavaScript-Methods) for more info on using javascript to trigger browse-everything.
-
-If you initialized browse-everything via data-attributes and set the _target_ option (via the _data-target_ attribute or via the _target_ option on the javascript method), the results data be written as hidden fields in the `<form>` you've specified as the target.  When the user submits that form, the results will look like this:
+With a `target`, the same results are added to the target form as hidden fields. When the user submits that form, the params look like this:
 ```ruby
 "selected_files" => {
   "0"=>{

@@ -1,6 +1,6 @@
 ### Unreleased (2.0.0)
-- Calling `.browseEverything()` more than once for the same element no longer opens the browser
-  more than once per click.
+- Calling `.browseEverything()` more than once for the same element now cleanly replaces first
+  init with second, instead of installing double click handlers.
 - Fix: the engine's asset precompile declarations could be lost depending on gem load order
   (sprockets-rails resets the precompile list when it loads), making the OAuth callback page
   raise `Sprockets::Rails::Helper::AssetNotPrecompiledError`. They are now set in an initializer.
@@ -17,12 +17,12 @@
 
 ### 0.10.2 (2016-05-31)
   Pin google-api-client to 0.8.x
-  
+
 ### 0.10.1 (2016-05-31)
   Fix dropbox integration
   Change badge URLs to reflect promotion out of labs
   Fix String.prototype.replace() global flag deprecation warning
-  
+
 ### 0.10.0 (2016-04-04)
   Add browse_everything:install generator, delegating to the assets and config generators, to install the dependencies into the application
   Extract browse_everything css into a separate file that can be included without also including bootstrap and font-awesome
