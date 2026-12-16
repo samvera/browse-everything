@@ -55,3 +55,24 @@ jobs:
           bundler-cache: true
       # Chrome, for the JavaScript feature specs, is preinstalled on GitHub's Ubuntu runners.
       - run: bundle exec rspec
+
+  # Single job that summarizes rubocop and the whole test matrix, so branch
+  # protection can require just this one check ("All required checks pass") instead of
+  # every matrix entry
+  #
+  all-checks-pass:
+    name: All required checks pass
+      # override GH Actions default to only run on success of previous, we need to run always()
+    if: always()
+      # Wait for rubocop and test to fully complete before running
+    needs: [rubocop, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+          # GH Actions will fill out these "needs.X.results" variable for a matrix
+          # with the "worse" result, ie fail if one is failing -- which makes this easy.
+        run: |
+          echo "rubocop: ${{ needs.rubocop.result }}"
+          echo "test:    ${{ needs.test.result }}"
+          test "${{ needs.rubocop.result }}" = "success"
+          test "${{ needs.test.result }}" = "success"
