@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # nightly, against main, to catch breakage from new dependency releases
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # cancel an in-progress run for a PR or branch when a newer commit is pushed
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rubocop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - run: bundle exec rubocop
+
+  test:
+    name: Ruby ${{ matrix.ruby }} / Rails ${{ matrix.rails }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ruby: "3.3", rails: "8.1.0" }
+          - { ruby: "3.3", rails: "8.0.3" }
+          - { ruby: "3.3", rails: "7.2.1" }
+          - { ruby: "3.2", rails: "7.1.4" }
+          - { ruby: "3.2", rails: "7.0.8.4" }
+          - { ruby: "3.1", rails: "7.0.8.4" }
+          - { ruby: "3.1", rails: "6.1.7.8" }
+    env:
+      # read by the Gemfile to choose the Rails version and its extra dependencies
+      RAILS_VERSION: ${{ matrix.rails }}
+    steps:
+      - uses: actions/checkout@v7
+      # Gemfile.lock isn't committed, so setup-ruby resolves one for each RAILS_VERSION,
+      # and caches gems by it.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      # Chrome, for the JavaScript feature specs, is preinstalled on GitHub's Ubuntu runners.
+      - run: bundle exec rspec
+
+  # Single job that summarizes rubocop and the whole test matrix, so branch
+  # protection can require just this one check ("All required checks pass") instead of
+  # every matrix entry
+  #
+  all-checks-pass:
+    name: All required checks pass
+      # override GH Actions default to only run on success of previous, we need to run always()
+    if: always()
+      # Wait for rubocop and test to fully complete before running
+    needs: [rubocop, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+          # GH Actions will fill out these "needs.X.results" variable for a matrix
+          # with the "worse" result, ie fail if one is failing -- which makes this easy.
+        run: |
+          echo "rubocop: ${{ needs.rubocop.result }}"
+          echo "test:    ${{ needs.test.result }}"
+          test "${{ needs.rubocop.result }}" = "success"
+          test "${{ needs.test.result }}" = "success"
