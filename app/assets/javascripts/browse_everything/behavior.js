@@ -1,6 +1,8 @@
 'use strict';
 
-$(function () {
+// Runs when the script loads (not on DOM ready), so $.fn.browseEverything is defined
+// before anything (such as a Turbo turbo:load handler) tries to call it.
+(function ($) {
   var dialog = $('div#browse-everything');
   var selected_files = new Map(); // { url: input element object }
 
@@ -8,8 +10,10 @@ $(function () {
     if ($('div#browse-everything').length === 0) {
       // bootstrap 4 needs at least the inner class="modal-dialog" div, or it gets really
       // confused and can't close the dialog.
-      dialog = $('<div tabindex="-1" id="browse-everything" class="ev-browser modal fade" aria-live="polite" role="dialog" aria-labelledby="beModalLabel">' + '<div class="modal-dialog modal-lg" role="document"></div>' + '</div>').hide().appendTo('body');
+      $('<div tabindex="-1" id="browse-everything" class="ev-browser modal fade" aria-live="polite" role="dialog" aria-labelledby="beModalLabel">' + '<div class="modal-dialog modal-lg" role="document"></div>' + '</div>').hide().appendTo('body');
     }
+    // Always the element currently in the page: a Turbo/Turbolinks cache restore replaces it with a copy
+    dialog = $('div#browse-everything');
 
     dialog.modal({
       backdrop: 'static',
@@ -427,12 +431,21 @@ $(function () {
     }
   });
 
-  return $(document).on('change', 'input.ev-select-file', function (event) {
+  $(document).on('change', 'input.ev-select-file', function (event) {
     event.stopPropagation();
     event.preventDefault();
     return toggleFileSelect($(this).closest('tr'));
   });
-});
+
+  // Remove the modal before Turbo/Turbolinks caches the page, so an open one isn't restored
+  // when the user comes back. It's created again when needed.
+  $(document).on('turbo:before-cache turbolinks:before-cache', function () {
+    $('div#browse-everything').remove();
+    $('.modal-backdrop').remove();
+    $('body').removeClass('modal-open').css('padding-right', '');
+    selected_files.clear();
+  });
+})(jQuery);
 
 var auto_toggle = function auto_toggle() {
   var triggers = $('*[data-toggle=browse-everything]');
@@ -450,19 +463,15 @@ var auto_toggle = function auto_toggle() {
   });
 };
 
-if (typeof Turbolinks !== 'undefined' && Turbolinks !== null && Turbolinks.supported) {
-  // Use turbolinks:load for Turbolinks 5, otherwise use the old way
-  if (Turbolinks.BrowserAdapter) {
-    $(document).on('turbolinks:load', function() {
-      // make sure turbolinks:load AND jquery onReady have BOTH happened,
-      // they could come in any order.
-      $(auto_toggle);
-    });
-  } else {
-    $(document).on('page:change', function() {
-      $(auto_toggle);
-    });
-  }
-} else {
-  $(auto_toggle);
-}
+// Set up data-toggle buttons whenever new content may contain them. auto_toggle skips buttons
+// already set up, so running it more than once for the same page (as on a first page load
+// under Turbo or Turbolinks) is harmless.
+//
+// - DOM ready: a first page load, the only event on a page without Turbo or Turbolinks
+// - turbo:load (Turbo, from Hotwire): a first page load, each Turbo Drive visit, and each
+//   restore from Turbo's cache
+// - turbo:frame-load (Turbo): content loaded into a Turbo Frame, which fires no turbo:load
+// - turbolinks:load (Turbolinks 5): a first page load, each visit, and each cache restore
+// - page:change (Turbolinks Classic, before version 5): the same, for that older version
+$(auto_toggle);
+$(document).on('turbo:load turbo:frame-load turbolinks:load page:change', auto_toggle);

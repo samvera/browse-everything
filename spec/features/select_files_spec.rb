@@ -150,4 +150,19 @@ describe 'Choosing files', type: :feature, js: true do
 
     it_behaves_like 'choosing files'
   end
+
+  context 'with Turbo Drive navigation' do
+    before do
+      visit '/turbo/other'
+      click_link('Main page') # a Turbo Drive navigation
+    end
+
+    it_behaves_like 'choosing files'
+  end
+
+  context 'with Turbo, on a first page load' do
+    before { visit '/turbo/main' }
+
+    it_behaves_like 'choosing files'
+  end
 end

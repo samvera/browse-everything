@@ -1,0 +1,17 @@
+<div class="jumbotron">
+  <h1>Welcome to Turbo!</h1>
+
+  <%= render 'file_handler/browse_form' %>
+
+  <a href="/turbo/other">Other page</a>
+
+  <script>
+    // Turbo runs this script each time it renders this page, then fires turbo:load
+    // (on a first, non-Turbo page load too).
+    document.addEventListener('turbo:load', function() {
+      $('#browse-btn').browseEverything()
+        .done(function(data) { $('#status').html(data.length.toString() + " items selected") })
+        .cancel(function()   { window.alert('Canceled!') });
+    }, { once: true });
+  </script>
+</div>
