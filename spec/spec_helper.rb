@@ -11,7 +11,6 @@ require 'capybara/rspec'
 require 'rspec'
 require 'rspec/rails'
 require 'rspec/its'
-require 'webdrivers'
 
 # Requires supporting ruby files with custom matchers and macros, etc,
 # in spec/support/ and its subdirectories.
@@ -21,6 +20,9 @@ require 'webmock/rspec'
 WebMock.disable_net_connect!(allow_localhost: true)
 
 RSpec.configure do |config|
+  # wait_until_be_loaded, open_be_dialog (spec/support/browse_everything_helpers.rb)
+  config.include BrowseEverythingHelpers, type: :feature
+
   config.before(:each, type: :feature) { WebMock.disable! }
   config.after(:each, type: :feature) do
     WebMock.enable!
@@ -30,7 +32,6 @@ RSpec.configure do |config|
   config.expect_with :rspec do |c|
     c.syntax = %i[should expect]
   end
-  config.include WaitForAjax, type: :feature
 end
 
 module BrowserConfigHelper

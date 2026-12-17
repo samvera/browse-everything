@@ -1,45 +1,153 @@
 # frozen_string_literal: true
 
+# Choosing files in the browse-everything modal, in headless Chrome, on the dummy app's
+# file_handler/main page. That page's "Browse" button has data-toggle="browse-everything"
+# and data-target="#main_form"; its done() callback writes "N items selected" to #status,
+# and its cancel() callback shows a "Canceled!" alert.
+#
+# The file_system provider is pointed at spec/fixtures/file_system:
+#
+#     dir_1/
+#       dir_3/
+#         file_3.m4v
+#       file_2.txt
+#     dir_2/
+#       file_4.docx
+#     file 1.pdf
+#     file_1.pdf
+#
+# Nothing here depends on jQuery, so these specs can check a non-jQuery front end too.
 describe 'Choosing files', type: :feature, js: true do
-  before do
-    visit '/'
+  let(:fixture_root) { File.expand_path('../fixtures/file_system', __dir__) }
+
+  around do |example|
+    original_config = BrowseEverything.config
+    BrowseEverything.configure('file_system' => { home: fixture_root })
+    example.run
+  ensure
+    BrowseEverything.configure(original_config)
   end
 
-  shared_examples 'browseable files' do
-    # This is a work-around until the support for Webpacker is resolved
-    #
-    # The following error is raised for Ruby releases 2.6.z
-    # Failure/Error: events = conf.options[:Silent] ? ::Puma::Events.strings : ::Puma::Events.stdio
-    #
-    # NoMethodError:
-    #   undefined method `stdio' for Puma::Events:Class
-    xit 'selects files from the filesystem' do
-      click_button('Browse')
-      wait_for_ajax
+  # CSS selector for a file list row, by path relative to the fixture root
+  def row_selector(relative_path)
+    "#file-list tr[data-ev-location='file_system:#{File.join(fixture_root, relative_path)}']"
+  end
 
-      expect(page).to have_selector '#browse-everything'
-      expect(page).to have_link 'config.ru'
-      find(:css, '#config-ru').set(true)
+  # { name => value } for the hidden fields browse-everything added to #main_form
+  def target_hidden_fields
+    all('#main_form input[type=hidden][name^="selected_files"]', visible: false).to_h { |f| [f[:name], f.value] }
+  end
 
-      within('.modal-footer') do
-        click_button('Submit')
-      end
+  shared_examples 'choosing files' do
+    it 'lists the provider top-level files and folders' do
+      open_be_dialog
 
-      wait_for_ajax
+      expect(page).to have_css(row_selector('dir_1'))
+      expect(page).to have_css(row_selector('dir_2'))
+      expect(page).to have_css(row_selector('file 1.pdf'))
+      expect(page).to have_css(row_selector('file_1.pdf'))
+      expect(page).to have_css('.ev-status', text: '0 files selected')
+    end
 
-      expect(page).to have_selector('#status', text: '1 items selected')
+    it 'selects a file and submits it to the done callback and the target form' do
+      open_be_dialog
+
+      find(row_selector('file_1.pdf')).check
+      expect(page).to have_css("#{row_selector('file_1.pdf')}.ev-selected")
+      expect(page).to have_css('.ev-status', text: '1 file selected')
+
+      find('button.ev-submit').click
+
+      expect(page).to have_css('#status', text: '1 items selected')
+      expect(page).not_to have_css('#browse-everything', visible: true)
+
+      # Host apps post the target form and read params[:selected_files], so these
+      # exact field names are part of the public API.
+      file_path = File.join(fixture_root, 'file_1.pdf')
+      expect(target_hidden_fields).to eq(
+        'selected_files[0][url]' => "file://#{file_path}",
+        'selected_files[0][file_name]' => 'file_1.pdf',
+        'selected_files[0][file_size]' => File.size(file_path).to_s
+      )
+    end
+
+    it 'toggles selection by clicking the file name' do
+      open_be_dialog
+
+      click_link('file_1.pdf')
+      expect(page).to have_css('.ev-status', text: '1 file selected')
+      expect(find(row_selector('file_1.pdf'))).to have_checked_field
+
+      click_link('file_1.pdf')
+      expect(page).to have_css('.ev-status', text: '0 files selected')
+      expect(find(row_selector('file_1.pdf'))).to have_unchecked_field
+    end
+
+    it 'loads folder contents on expand, and removes them on collapse' do
+      open_be_dialog
+      expect(page).not_to have_css(row_selector('dir_1/file_2.txt'))
+
+      click_link('dir_1')
+      expect(page).to have_css("#{row_selector('dir_1')}.expanded")
+      expect(page).to have_css(row_selector('dir_1/file_2.txt'))
+      wait_until_be_loaded
+
+      click_link('dir_3')
+      expect(page).to have_css(row_selector('dir_1/dir_3/file_3.m4v'))
+      wait_until_be_loaded
+
+      click_link('dir_1') # collapse
+      expect(page).to have_css("#{row_selector('dir_1')}.collapsed")
+      expect(page).not_to have_css(row_selector('dir_1/file_2.txt'))
+      expect(page).not_to have_css(row_selector('dir_1/dir_3/file_3.m4v'))
+    end
+
+    it 'selects all files in a folder, including nested folders' do
+      open_be_dialog
+
+      find(row_selector('dir_1')).check
+      expect(page).to have_css(row_selector('dir_1/dir_3/file_3.m4v'))
+      wait_until_be_loaded
+      expect(page).to have_css('.ev-status', text: '2 files selected')
+
+      find('button.ev-submit').click
+
+      expect(page).to have_css('#status', text: '2 items selected')
+      file_names = target_hidden_fields.select { |name, _| name.end_with?('[file_name]') }.values
+      expect(file_names).to contain_exactly('file_2.txt', 'file_3.m4v')
+    end
+
+    it 'cancels, firing the cancel callback and clearing the selection' do
+      open_be_dialog
+      find(row_selector('file_1.pdf')).check
+      expect(page).to have_css('.ev-status', text: '1 file selected')
+
+      accept_alert('Canceled!') { find('button.ev-cancel').click }
+
+      expect(page).not_to have_css('#browse-everything', visible: true)
+      expect(target_hidden_fields).to be_empty
+
+      open_be_dialog
+      expect(page).to have_css('.ev-status', text: '0 files selected')
+      expect(find(row_selector('file_1.pdf'))).to have_unchecked_field
     end
   end
 
-  context 'when Turbolinks are enabled', fail: true do
-    before { click_link('Enter Test App (Turbolinks)') }
+  context 'with Turbolinks' do
+    before do
+      visit '/'
+      click_link('Enter Test App (Turbolinks)')
+    end
 
-    it_behaves_like 'browseable files'
+    it_behaves_like 'choosing files'
   end
 
-  context 'when Turbolinks are disabled' do
-    before { click_link('Enter Test App (No Turbolinks)') }
+  context 'without Turbolinks' do
+    before do
+      visit '/'
+      click_link('Enter Test App (No Turbolinks)')
+    end
 
-    it_behaves_like 'browseable files'
+    it_behaves_like 'choosing files'
   end
 end
