@@ -1,5 +1,7 @@
 ### Unreleased (2.0.0)
 
+- Drop support for Rails older than 7.2.0.
+
 - Turbo (Hotwire) support:
   - `data-toggle="browse-everything"` buttons are set up after Turbo Drive visits and in content
     loaded by Turbo Frames, not just on the first page load.
