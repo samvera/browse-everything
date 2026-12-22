@@ -1,6 +1,10 @@
 Authorized!
 
 <script>
-  window.opener.jQuery(window.opener.document).trigger('ev.refresh')
-  window.close()
+  // Tell the page that opened this popup to refresh its file list, then close. The two pages
+  // are on the same origin, so this page can fire an event on the other one directly.
+  if (window.opener) {
+    window.opener.document.dispatchEvent(new window.opener.CustomEvent('ev.refresh'));
+  }
+  window.close();
 </script>

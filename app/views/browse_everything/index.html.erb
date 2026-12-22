@@ -1,7 +1,8 @@
 <div class="modal-dialog modal-lg">
   <div class="modal-content">
     <div class="modal-header">
-      <h4 class="sr-only" id="beModalLabel">Select a provider in the list to browse your files.</h4>
+      <%# sr-only is bootstrap 3/4, visually-hidden is bootstrap 5 %>
+      <h4 class="sr-only visually-hidden" id="beModalLabel">Select a provider in the list to browse your files.</h4>
       <div class="ev-providers">
         <%= render :partial => 'providers' %>
       </div>
@@ -33,7 +34,7 @@
       <%= form_tag '#', :class => "ev-submit-form form-horizontal", :data => { :resolver => browse_everything_engine.resolver_path } do %>
         <input type="hidden" name="context" value=""/>
         <button class="ev-cancel btn btn-danger"><%= t('browse_everything.modal_form.cancel')%></button>
-        <button class="ev-submit btn btn-primary" data-loading-text="Loading..."><%= t('browse_everything.modal_form.submit')%></button>
+        <button class="ev-submit btn btn-primary"><%= t('browse_everything.modal_form.submit')%></button>
       <% end %>
     </div>
   </div>

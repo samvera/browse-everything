@@ -73,15 +73,11 @@ generate a sprockets using app.
 * Good news: The `bootstrap4` CSS is tentatively demonstrated working with bootstrap 5
 too.
 
-* JS depends on JQuery, which is unfortunate in 2024. As well as a vendored copy of
-  a jquery.treetable plugin.
-
 ### Possible path to a revived gem
 
 If there are interest and resources, assuming a major version release.
 
-* Rewrite JS from the ground up to be vanilla JS without JQuery.
-  * And useable by either `importmap-rails` or an npm-based rails JS bundler.
+* Make the JS useable by either `importmap-rails` or an npm-based rails JS bundler.
 
 * Figure out what adapters actually work, drop those that don't work from the gem.
   * Possibly find adapters in PR's or forks that work and can be added.
@@ -122,9 +118,8 @@ The supported Rail releases follow those specified by [the security policy of th
 
 ## Installation
 
-Add this lines to your application's Gemfile:
+Add this line to your application's Gemfile:
 
-    gem 'jquery-rails'
     gem 'browse-everything'
 
 And then execute:
@@ -155,14 +150,33 @@ Browse-everything depends on bootstrap, it can work with bootstrap 3 or bootstra
 
 ### Javascript
 
-In `app/assets/javascripts/application.js` include jquery and the BrowseEverything
+browse-everything's JavaScript is plain JavaScript, with no dependencies of its own. It opens in a
+Bootstrap modal, using whichever version of Bootstrap's JavaScript your app loads: Bootstrap 3, 4 or 5.
+Bootstrap 3 and 4's modal needs jQuery; Bootstrap 5's doesn't.
+
+In `app/assets/javascripts/application.js`, load Bootstrap's JavaScript (and jQuery, for Bootstrap 3
+or 4) first, then browse_everything. For example, with Bootstrap 4 from the
+[bootstrap](https://github.com/twbs/bootstrap-rubygem) gem and jQuery from
+[jquery-rails](https://github.com/rails/jquery-rails):
 
 ```javascript
-//= require jquery
+//= require jquery3
+//= require bootstrap
 //= require browse_everything
 ```
 
-(Same for bootstrap3 or bootstrap 4)
+With Bootstrap 5 and no jQuery, you can leave out the `jquery3` line. Use
+`BrowseEverything.bootstrapModal(button, options)` in place of `$(button).browseEverything(options)`.
+
+browse_everything no longer loads Bootstrap's JavaScript for you, as it did before 2.0.
+
+If jQuery is on the page, load it before browse_everything, so that `$(el).browseEverything()` is
+available.
+
+The JavaScript uses ES2017 syntax (classes, arrow functions, `async`/`await`). If your app minifies
+JavaScript with Uglifier (`config.assets.js_compressor = :uglifier`), switch to the
+[terser](https://github.com/ahorek/terser-ruby) gem (`:terser`), or use
+`Uglifier.new(harmony: true)`; Uglifier's default mode only reads ES5.
 
 ### Migration CSS inclusion from pre-1.0
 
@@ -192,7 +206,7 @@ Either way, the button takes these options. As data attributes, they're `data-ro
 | Name            | Type            | Default         | Description |
 |-----------------|-----------------|-----------------|----------------------------------------------------------------|
 | route           | path (required) | ''              | The base route of the browse-everything engine.                |
-| target          | xpath or jQuery | null            | A form to add the selected files to, as hidden fields.         |
+| target          | selector, element or jQuery object | null | A form to add the selected files to, as hidden fields.         |
 | context         | text            | null            | App-specific context information (passed with each request)    |
 | accept          | MIME mask       | */*             | A list of acceptable MIME types to browse (e.g., 'video/*')    |
 
@@ -225,11 +239,31 @@ $(function() {
 | `cancel()`                           | The user cancels. |
 | `fail(status, error, responseText)`  | Submitting the selection fails. |
 
+Without jQuery, call `BrowseEverything.bootstrapModal(button, options)` instead, which returns the same
+callbacks object:
+
+```javascript
+BrowseEverything.bootstrapModal(document.getElementById('browse'), { route: "/browse", target: "#myForm" })
+  .done(function(data) { /* ... */ });
+```
+
 You can also give the options as data attributes on the button (without `data-toggle`) and call
 `.browseEverything()` with no arguments. That's handy when an option comes from a Rails helper, like
 `data-route="<%= browse_everything_engine.root_path %>"`.
 
 See [JavaScript Methods](https://github.com/samvera/browse-everything/wiki/JavaScript-Methods) for more.
+
+#### The `ev` prefix
+
+browse-everything's own names start with `ev`, for "ev"erything, so they don't clash with your app's
+or Bootstrap's. That includes CSS classes (`ev-browser`, `ev-files`, `ev-submit`), data attributes
+(`data-ev-location`), and custom events (`ev.refresh`). It's handy to know when styling the browser or
+overriding its views.
+
+The `ev.refresh` event, fired on `document`, reloads the open browser's file list. The OAuth popup
+fires it once the user has connected a provider, and your app can fire it too, either as
+`document.dispatchEvent(new CustomEvent('ev.refresh'))` or with jQuery as
+`$(document).trigger('ev.refresh')`.
 
 ### The Results (Data Structure)
 
