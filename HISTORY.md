@@ -1,5 +1,17 @@
 ### Unreleased (2.0.0)
 
+- browse-everything's JavaScript is rewritten in plain JavaScript, without jQuery or the
+  jquery.treetable plugin. It works with Bootstrap 3, 4 or 5; Bootstrap 5 needs no jQuery
+  (use `BrowseEverything.bootstrapModal(button, options)` in place of
+  `$(button).browseEverything(options)`).
+  - **Breaking:** Bootstrap's JavaScript is no longer loaded for you. Load it before
+    `browse_everything`, along with jQuery for Bootstrap 3 or 4.
+  - **Breaking:** jquery.treetable's JavaScript and `treetable.webpack.js` are gone (its CSS
+    remains).
+  - **Breaking:** requests use `fetch`, so `$.ajaxSetup` and jQuery's global ajax events don't
+    apply.
+  - **Breaking:** JS now uses ES2017 syntax.
+
 - Drop support for Rails older than 7.2.0.
 
 - Turbo (Hotwire) support:
