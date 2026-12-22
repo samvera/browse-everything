@@ -24,20 +24,24 @@
   top: 10%;
   background-color: initial;
   width: 75%;
+}
 
-  div {
-    background-color: white;
-  }
+#browse-everything .modal-dialog,
+.ev-root,
+.ev-root div {
+  background-color: white;
+}
 
-  .modal-header {
+.ev-root {
+  .ev-header {
     padding: 8px;
   }
 
-  .modal-body {
+  .ev-body {
     overflow: hidden;
   }
 
-  .modal-footer {
+  .ev-footer {
     margin: 0px;
   }
 
@@ -119,5 +123,24 @@
   // Massively large text instead of something more artistic
   .loading-text {
     font-size: 4em;
+  }
+
+  // Inline in the page. In a modal, .ev-root is also .modal-content, and Bootstrap's modal-*
+  // classes do this.
+  &:not(.modal-content) {
+    .ev-body {
+      position: relative;
+    }
+
+    .ev-files {
+      height: 50vh;
+    }
+
+    .ev-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px;
+    }
   }
 }

@@ -140,9 +140,9 @@ This generator will set up the _config/browse_everything_providers.yml_ file and
 
 If you prefer not to use the generator, or need info on how to set up providers in the browse_everything_providers.yml, use the info on [Configuring browse-everything](https://github.com/samvera/browse-everything/wiki/Configuring-browse-everything).
 
-Browse-everything depends on bootstrap, it can work with bootstrap 3 or bootstrap 4.
-
 ### CSS
+
+browse-everything's CSS builds on Bootstrap's, from bootstrap 3 or bootstrap 4.
 
 **For bootstrap3 support**, your app should include the [bootstrap-sass](https://github.com/twbs/bootstrap-sass) gem in it's Gemfile, and following the install directions for bootstrap-sass, should have `@import 'bootstrap-sprockets'` and `@import 'bootstrap'` in it's application.scss. After those lines, add `@import "browse_everything/browse_everything_bootstrap3";` to your application.scss.
 
@@ -150,28 +150,7 @@ Browse-everything depends on bootstrap, it can work with bootstrap 3 or bootstra
 
 ### Javascript
 
-browse-everything's JavaScript is plain JavaScript, with no dependencies of its own. It opens in a
-Bootstrap modal, using whichever version of Bootstrap's JavaScript your app loads: Bootstrap 3, 4 or 5.
-Bootstrap 3 and 4's modal needs jQuery; Bootstrap 5's doesn't.
-
-In `app/assets/javascripts/application.js`, load Bootstrap's JavaScript (and jQuery, for Bootstrap 3
-or 4) first, then browse_everything. For example, with Bootstrap 4 from the
-[bootstrap](https://github.com/twbs/bootstrap-rubygem) gem and jQuery from
-[jquery-rails](https://github.com/rails/jquery-rails):
-
-```javascript
-//= require jquery3
-//= require bootstrap
-//= require browse_everything
-```
-
-With Bootstrap 5 and no jQuery, you can leave out the `jquery3` line. Use
-`BrowseEverything.bootstrapModal(button, options)` in place of `$(button).browseEverything(options)`.
-
-browse_everything no longer loads Bootstrap's JavaScript for you, as it did before 2.0.
-
-If jQuery is on the page, load it before browse_everything, so that `$(el).browseEverything()` is
-available.
+browse-everything's JavaScript is plain JavaScript, with no dependencies of its own. It can be used [in a Bootstrap modal](#bootstrap-modal) (which does require Bootstrap, versions 3 4 or 5 all supported), or [inline with no dependencies](#inline-no-dependencies).
 
 The JavaScript uses ES2017 syntax (classes, arrow functions, `async`/`await`). If your app minifies
 JavaScript with Uglifier (`config.assets.js_compressor = :uglifier`), switch to the
@@ -193,15 +172,132 @@ In order to connect to a provider like [Dropbox](http://www.dropbox.com),
 
 ### Views
 
-browse-everything opens from a button on your page, which you set up in one of two ways:
+You can show browse-everything in your pages in two ways:
 
-- **Data attributes:** add `data-toggle="browse-everything"` to the button, and browse-everything sets
-  it up when the page loads. No JavaScript to write.
-- **JavaScript:** call `.browseEverything()` on the button yourself. Only this style gives you
-  callbacks, such as when the user selects files or cancels.
+- [In a Bootstrap modal](#bootstrap-modal), opened by a button.
+- [Inline](#inline-no-dependencies), in any element of your page.
 
-Either way, the button takes these options. As data attributes, they're `data-route`, `data-target`,
-`data-context` and `data-accept`.
+Bootstrap's JavaScript is needed only for the modal. Both ways take the same
+[options and callbacks](#options-and-callbacks).
+
+#### Bootstrap Modal
+
+**Setup.** The modal works with Bootstrap 3, 4 or 5. Load Bootstrap's JavaScript yourself, before
+browse_everything, along with jQuery for Bootstrap 3 or 4. For example, with Bootstrap 4 from the
+[bootstrap](https://github.com/twbs/bootstrap-rubygem) gem and jQuery from
+[jquery-rails](https://github.com/rails/jquery-rails), in `app/assets/javascripts/application.js`:
+
+```javascript
+//= require jquery3
+//= require bootstrap
+//= require browse_everything
+```
+
+Add the [CSS](#css) for your version of Bootstrap too.
+
+**With data attributes.** Add `data-toggle="browse-everything"` to a button that should launch browse-everything modal, and browse-everything sets
+it up when the page loads. The selected files are added to the
+`data-target` form, as hidden fields:
+
+```erb
+<%= form_with url: "/works", id: "work-form" do |f| %>
+  <button type="button" data-toggle="browse-everything" data-route="<%= browse_everything_engine.root_path %>"
+    data-target="#work-form" class="btn btn-success">Choose files</button>
+  <%= f.submit "Save" %>
+<% end %>
+```
+
+**With Explicit JavaScript.** To use callbacks, such as to show the user what they chose, you can set write your own javascript, either with a JQuery and our browseEverything plugin, or without JQuery.
+
+
+```erb
+<%= form_with url: "/works", id: "work-form" do |f| %>
+  <button type="button" id="browse" class="btn btn-success">Choose files</button>
+  <ul id="chosen-files"></ul>
+  <%= f.submit "Save" %>
+<% end %>
+```
+
+```javascript
+$(function() {
+  $("#browse").browseEverything({ route: "/browse", target: "#work-form" })
+    .done(function(files) {
+      // The files are now in the form, as hidden fields. Show the user what they chose.
+      files.forEach(function(file) {
+        $("<li>").text(file.file_name).appendTo("#chosen-files");
+      });
+    })
+    .cancel(function() { /* the user cancelled */ });
+});
+```
+
+**Without jQuery.** With Bootstrap 5, you can leave out jQuery, and call
+`BrowseEverything.bootstrapModal(button, options)` in place of `$(button).browseEverything(options)`:
+
+```javascript
+BrowseEverything.bootstrapModal(document.getElementById("browse"), { route: "/browse", target: "#work-form" })
+  .done(function(files) { /* ... */ });
+```
+
+See [JavaScript Methods](https://github.com/samvera/browse-everything/wiki/JavaScript-Methods) for more.
+
+#### Inline (No Dependencies)
+
+**Setup.** In `app/assets/javascripts/application.js`, load browse_everything Javascript:
+
+```javascript
+//= require browse_everything
+```
+
+Add the [CSS](#css) too. For now, that does still need Bootstrap's CSS.
+
+**With data attributes.** Add `data-browse-everything-inline` to an element, and browse-everything is
+shown in it when the page loads. The selected files are added to the `data-target` form, as hidden
+fields. The element can't be inside any form, because browse-everything has forms of its own.
+
+```erb
+<div id="browser" data-browse-everything-inline data-route="<%= browse_everything_engine.root_path %>"
+  data-target="#work-form"></div>
+
+<%= form_with url: "/works", id: "work-form" do |f| %>
+  <%= f.submit "Save" %>
+<% end %>
+```
+
+To add callbacks to it, or unmount it, call `mount()` on it with no options:
+`BrowseEverything.mount("#browser").done(...)`.
+
+**With JavaScript.** Call `BrowseEverything.mount(element, options)` when the page loads:
+
+```erb
+<div id="browser"></div>
+
+<%= form_with url: "/works", id: "work-form" do |f| %>
+  <ul id="chosen-files"></ul>
+  <%= f.submit "Save" %>
+<% end %>
+```
+
+```javascript
+// With Turbo, use "turbo:load" instead
+document.addEventListener("DOMContentLoaded", () => {
+  BrowseEverything.mount("#browser", { route: "/browse", target: "#work-form" })
+    .done((files) => {
+      // The files are now in the form, as hidden fields. Show the user what they chose.
+      for (const file of files) {
+        const item = document.createElement("li");
+        item.textContent = file.file_name;
+        document.getElementById("chosen-files").append(item);
+      }
+    })
+    .cancel(() => { window.location = "/works"; });
+});
+```
+
+browse-everything stays on the page after the user submits or cancels, so they can choose more files. To
+remove it, call `unmount()` on what `mount()` returned.
+
+#### Options and Callbacks
 
 | Name            | Type            | Default         | Description |
 |-----------------|-----------------|-----------------|----------------------------------------------------------------|
@@ -210,58 +306,31 @@ Either way, the button takes these options. As data attributes, they're `data-ro
 | context         | text            | null            | App-specific context information (passed with each request)    |
 | accept          | MIME mask       | */*             | A list of acceptable MIME types to browse (e.g., 'video/*')    |
 
+You can also give these as data attributes on the button or inline element: `data-route`, `data-target`,
+`data-context` and `data-accept`. browse-everything reads them when you call its JavaScript with no
+options, as in `$("#browse").browseEverything()`. That's handy when an option comes from a Rails helper,
+like `data-route="<%= browse_everything_engine.root_path %>"`.
+
 With a `target`, the selected files are added to that form as hidden fields, which post back to Rails
-as the array described in [The Results](#the-results-data-structure).
-
-#### Init via Data attributes
-
-```erb
-<button type="button" data-toggle="browse-everything" data-route="<%= browse_everything_engine.root_path %>"
-  data-target="#myForm" class="btn btn-large btn-success">Browse!</button>
-```
-
-#### Init via JavaScript
-
-Call `.browseEverything()` once the page has loaded, and optionally chain on any callbacks you want:
-
-```javascript
-$(function() {
-  $('#browse').browseEverything({ route: "/browse", target: "#myForm" })
-    .done(function(data) { /* data: the selected files, see The Results below */ })
-    .cancel(function() { /* the user cancelled */ });
-});
-```
+as the array described in [The Results](#the-results-data-structure). If the user selects files more than
+once before submitting the form, each selection is added to the ones before.
 
 | Callback                             | Called when |
 |--------------------------------------|-------------|
-| `show()`                             | The dialog opens. |
-| `done(data)`                         | The user submits their selection. |
+| `show()`                             | The file browser has loaded. |
+| `done(files)`                        | The user submits their selection. `files` is described in [The Results](#the-results-data-structure). |
 | `cancel()`                           | The user cancels. |
-| `fail(status, error, responseText)`  | Submitting the selection fails. |
-
-Without jQuery, call `BrowseEverything.bootstrapModal(button, options)` instead, which returns the same
-callbacks object:
-
-```javascript
-BrowseEverything.bootstrapModal(document.getElementById('browse'), { route: "/browse", target: "#myForm" })
-  .done(function(data) { /* ... */ });
-```
-
-You can also give the options as data attributes on the button (without `data-toggle`) and call
-`.browseEverything()` with no arguments. That's handy when an option comes from a Rails helper, like
-`data-route="<%= browse_everything_engine.root_path %>"`.
-
-See [JavaScript Methods](https://github.com/samvera/browse-everything/wiki/JavaScript-Methods) for more.
+| `fail(status, error, responseText)`  | Submitting the selection fails or, inline, the file browser can't be loaded. |
 
 #### The `ev` prefix
 
 browse-everything's own names start with `ev`, for "ev"erything, so they don't clash with your app's
-or Bootstrap's. That includes CSS classes (`ev-browser`, `ev-files`, `ev-submit`), data attributes
+or Bootstrap's. That includes CSS classes (`ev-root`, `ev-browser`, `ev-files`), data attributes
 (`data-ev-location`), and custom events (`ev.refresh`). It's handy to know when styling the browser or
 overriding its views.
 
-The `ev.refresh` event, fired on `document`, reloads the open browser's file list. The OAuth popup
-fires it once the user has connected a provider, and your app can fire it too, either as
+The `ev.refresh` event, fired on `document`, reloads the file list, in an open modal or inline. The
+OAuth popup fires it once the user has connected a provider, and your app can fire it too, either as
 `document.dispatchEvent(new CustomEvent('ev.refresh'))` or with jQuery as
 `$(document).trigger('ev.refresh')`.
 
@@ -277,7 +346,7 @@ is a plain object with the following properties:
 | expires            | The expiration date/time of the specified URL. |
 | file_name          | The base name (filename.ext) of the selected file.                                   |
 
-For example, after picking two files from Dropbox, the `data` passed to the `.done()` callback looks like this:
+For example, after picking two files from Dropbox, the `files` passed to the `.done()` callback looks like this:
 ```json
 [
   {
@@ -335,7 +404,7 @@ end
 
 ### Examples
 
-See `spec/support/app/views/file_handler/index.html` for an example use case. You can also run `rake app:generate` to
+See the pages in `spec/dummy_test_app/app/views/pages` for example uses. You can also run `rake app:generate` to
 create a fully-functioning demo app in `spec/internal` (though you will have to create
 `spec/internal/config/browse_everything.providers.yml` file with your own configuration info.)
 
