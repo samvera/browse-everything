@@ -183,15 +183,17 @@ Bootstrap's JavaScript is needed only for the modal. Both ways take the same
 #### Bootstrap Modal
 
 **Setup.** The modal works with Bootstrap 3, 4 or 5. Load Bootstrap's JavaScript yourself, before
-browse_everything, along with jQuery for Bootstrap 3 or 4. For example, with Bootstrap 4 from the
+`browse_everything/modal`, along with jQuery for Bootstrap 3 or 4. For example, with Bootstrap 4 from the
 [bootstrap](https://github.com/twbs/bootstrap-rubygem) gem and jQuery from
 [jquery-rails](https://github.com/rails/jquery-rails), in `app/assets/javascripts/application.js`:
 
 ```javascript
 //= require jquery3
 //= require bootstrap
-//= require browse_everything
+//= require browse_everything/modal
 ```
+
+`browse_everything/modal` includes `browse_everything`, so you don't need to require both.
 
 Add the [CSS](#css) for your version of Bootstrap too.
 
@@ -239,11 +241,28 @@ BrowseEverything.bootstrapModal(document.getElementById("browse"), { route: "/br
   .done(function(files) { /* ... */ });
 ```
 
+**If browse-everything can't find your Bootstrap**, or misidentifies which version it is, pass
+`bootstrap` (Bootstrap 5) or `jQuery` (Bootstrap 3 or 4). For example, Bootstrap 5 imported as a module
+usually isn't available as `window.bootstrap`, where browse-everything looks for it. For a button with
+`data-route` and `data-target`:
+
+```javascript
+import * as bootstrap from "bootstrap";
+
+BrowseEverything.bootstrapModal(document.getElementById("browse"), { bootstrap: bootstrap });
+```
+
+`$(button).browseEverything(options)` takes `bootstrap` and `jQuery` as well.
+
+`data-toggle` buttons can't be passed objects. If you use them with Bootstrap 5 imported as a module, set
+`window.bootstrap = bootstrap` instead, any time before the user clicks the button.
+
 See [JavaScript Methods](https://github.com/samvera/browse-everything/wiki/JavaScript-Methods) for more.
 
 #### Inline (No Dependencies)
 
-**Setup.** In `app/assets/javascripts/application.js`, load browse_everything Javascript:
+**Setup.** In `app/assets/javascripts/application.js`, load browse_everything Javascript.
+(`browse_everything/modal` includes it, if your app uses the modal too.)
 
 ```javascript
 //= require browse_everything
@@ -305,11 +324,13 @@ remove it, call `unmount()` on what `mount()` returned.
 | target          | selector, element or jQuery object | null | A form to add the selected files to, as hidden fields.         |
 | context         | text            | null            | App-specific context information (passed with each request)    |
 | accept          | MIME mask       | */*             | A list of acceptable MIME types to browse (e.g., 'video/*')    |
+| bootstrap       | object          | `window.bootstrap` | Modal only: the Bootstrap 5 to use, [if it isn't found](#bootstrap-modal). |
+| jQuery          | function        | `window.jQuery` | Modal only: the jQuery, with Bootstrap 3 or 4 loaded, to use, [if it isn't found](#bootstrap-modal). |
 
-You can also give these as data attributes on the button or inline element: `data-route`, `data-target`,
-`data-context` and `data-accept`. browse-everything reads them when you call its JavaScript with no
-options, as in `$("#browse").browseEverything()`. That's handy when an option comes from a Rails helper,
-like `data-route="<%= browse_everything_engine.root_path %>"`.
+You can also give the first four as data attributes on the button or inline element: `data-route`,
+`data-target`, `data-context` and `data-accept`. That's handy when an option comes from a Rails helper,
+like `data-route="<%= browse_everything_engine.root_path %>"`. If you also pass options in JavaScript, they
+override the matching data attributes, and the rest still come from the data attributes.
 
 With a `target`, the selected files are added to that form as hidden fields, which post back to Rails
 as the array described in [The Results](#the-results-data-structure). If the user selects files more than

@@ -6,13 +6,15 @@
 // window.BrowseEverything. The file tree is in browse_everything/tree.js, which Sprockets
 // includes before this file (the require above).
 //
+// This is the core, enough to show browse-everything inline in a page. Showing it in a Bootstrap
+// modal is in browse_everything/modal.js, which apps that use the modal load instead of this file
+// (it includes this one).
+//
 // Sections, in order:
 //   1. Helpers
 //   2. FileBrowser: one browse-everything instance, shown in a container element
-//   3. Modal: shows a FileBrowser in a Bootstrap 3, 4 or 5 modal
-//   4. Setup and Public API: data-toggle buttons, $(el).browseEverything(), inline containers,
-//      window.BrowseEverything
-//   5. Page events: setup, Turbo/Turbolinks, ev.refresh
+//   3. Public API: window.BrowseEverything, and inline containers
+//   4. Page events: setup, Turbo/Turbolinks, ev.refresh
 //
 // Syntax is limited to ES2017 (classes, arrow functions, async/await), which asset pipeline
 // minifiers have handled for years: Terser, and Uglifier with harmony: true. Not ES2020's
@@ -163,7 +165,7 @@
       this.container = null;
       this.tree = null;
       this.requestsRunning = 0; // see setLoadingIndicator
-      this.onClose = null; // set by the modal: called after the user submits or cancels
+      this.onClose = null; // set by modal.js: called after the user submits or cancels
       this.handleClick = this.handleClick.bind(this);
       this.handleChange = this.handleChange.bind(this);
     }
@@ -499,180 +501,43 @@
   }
 
   // =========================================================================================
-  // 3. Modal
+  // 3. Public API
   //
-  // Shows a FileBrowser in a Bootstrap modal, div#browse-everything, using whichever Bootstrap
-  // the page has loaded:
-  //   - Bootstrap 5: its own JavaScript API. No jQuery needed.
-  //   - Bootstrap 3 or 4: their jQuery plugin, $(el).modal().
-  // bootstrapModal() is the only Bootstrap-specific part.
-  // =========================================================================================
-
-  const Modal = (() => {
-    let current = null; // the FileBrowser in the modal
-
-    // How to show, hide and dispose of a modal element with the Bootstrap the page has
-    // loaded, or null if it has none.
-    const bootstrapModal = () => {
-      const { bootstrap, jQuery } = window;
-      if (bootstrap && bootstrap.Modal && parseInt(bootstrap.Modal.VERSION, 10) >= 5) {
-        return {
-          show: (el) => bootstrap.Modal.getOrCreateInstance(el, { backdrop: 'static' }).show(),
-          hide: (el) => bootstrap.Modal.getOrCreateInstance(el).hide(),
-          dispose: (el) => {
-            const instance = bootstrap.Modal.getInstance(el);
-            if (instance) { instance.dispose(); }
-          }
-        };
-      }
-      if (jQuery && jQuery.fn && jQuery.fn.modal) { // Bootstrap 3 or 4
-        return {
-          show: (el) => jQuery(el).modal({ backdrop: 'static', show: false }).modal('show'),
-          hide: (el) => jQuery(el).modal('hide'),
-          dispose: () => {}
-        };
-      }
-      return null;
-    };
-
-    // The modal element, div#browse-everything, created the first time it's needed. No
-    // "fade" class, so it opens without an animation. The file browser is attached to the inner
-    // modal-dialog div.
-    const build = () => {
-      if (!document.getElementById('browse-everything')) {
-        document.body.insertAdjacentHTML('beforeend', `
-          <div id="browse-everything" class="ev-browser modal" tabindex="-1" role="dialog"
-               aria-live="polite" aria-labelledby="beModalLabel">
-            <div class="modal-dialog modal-lg" role="document"></div>
-          </div>`);
-      }
-      return document.getElementById('browse-everything');
-    };
-
-    // Makes the file browser's own elements the modal's content, by adding Bootstrap's classes
-    const addModalClasses = (dialog) => {
-      for (const [selector, modalClass] of [
-        ['.ev-root', 'modal-content'],
-        ['.ev-header', 'modal-header'],
-        ['.ev-body', 'modal-body'],
-        ['.ev-footer', 'modal-footer']
-      ]) {
-        for (const el of dialog.querySelectorAll(selector)) { el.classList.add(modalClass); }
-      }
-    };
-
-    // Opens fileBrowser in the modal, from button
-    const open = async (fileBrowser, button) => {
-      const modal = bootstrapModal();
-      if (!modal) {
-        console.error("browse-everything: opening the file browser needs Bootstrap's modal JavaScript " +
-          '(Bootstrap 3 or 4 with jQuery, or Bootstrap 5) loaded on the page before browse_everything.');
-        return;
-      }
-      const el = build();
-      if (current && current !== fileBrowser) { current.detach(); }
-      current = fileBrowser;
-      fileBrowser.onClose = () => {
-        modal.hide(el);
-        button.focus();
-      };
-      await fileBrowser.attach(el.querySelector('.modal-dialog'), { focusOnLoad: true });
-      if (current === fileBrowser) { modal.show(el); }
-    };
-
-    // Removes the modal before Turbo or Turbolinks caches the page, so an open one isn't
-    // restored when the user comes back. It's built again when needed.
-    const removeBeforeCache = () => {
-      if (current) {
-        current.detach();
-        current = null;
-      }
-      const el = document.getElementById('browse-everything');
-      if (el) {
-        const modal = bootstrapModal();
-        if (modal) { modal.dispose(el); }
-        el.remove();
-      }
-      for (const backdrop of document.querySelectorAll('.modal-backdrop')) { backdrop.remove(); }
-      document.body.classList.remove('modal-open');
-      document.body.style.paddingRight = '';
-      document.body.style.overflow = '';
-    };
-
-    return { open, addModalClasses, removeBeforeCache };
-  })();
-
-  // =========================================================================================
-  // 4. Setup and Public API
-  //
-  // Buttons that open browse-everything in the modal, set up in one of three ways:
-  //   - data attributes: data-toggle="browse-everything" buttons, found by
-  //     setupPage in section 5
-  //   - our jQuery plugin: $(button).browseEverything(options)
-  //   - plain JavaScript: window.BrowseEverything.bootstrapModal(button, options)
-  // The plugin and bootstrapModal return an object for adding callbacks: .show(fn),
-  // .done(fn), .cancel(fn), .fail(fn). All three go through setupModalButton.
-  //
-  // Containers that show browse-everything inline in the page, with no modal and no
-  // Bootstrap JavaScript, set up in one of two ways:
-  //   - data attributes: data-browse-everything-inline elements, found by setupPage in section 5
+  // Containers that show browse-everything inline in the page are set up in one of two ways:
+  //   - data attributes: data-browse-everything-inline elements, found by setupPage in section 4
   //   - plain JavaScript: window.BrowseEverything.mount(container, options)
   //
-  // Also window.BrowseEverything.refresh().
+  // Also window.BrowseEverything.refresh(). modal.js adds window.BrowseEverything.bootstrapModal().
   // =========================================================================================
 
-  // The FileBrowser for each element set up: a button that opens it in the modal, or a container
-  // it's mounted in. A WeakMap, not a DOM attribute, so a page restored from the Turbo cache (a
-  // copy of the original elements) gets set up again, and private to this code.
-  const fileBrowserFor = new WeakMap();
-
-  // Sets up el to open browse-everything when clicked. With options, (re)initializes it.
-  // With no options and no earlier setup, reads them from el's data attributes. Returns
-  // its FileBrowser's callbacks object, for adding callbacks.
-  //
-  // Used by our various methods of public API for making a browse-everything button.
-  const setupModalButton = (el, options) => {
-    const isNew = !fileBrowserFor.has(el);
-    if (isNew && options == null) { options = el.dataset; } // data-route -> route, etc., as strings
-
-    if (options != null) {
-      const fileBrowser = new FileBrowser(options);
-      // Added before the app can add its own show callbacks, so they run with the classes in place
-      fileBrowser.on('show', () => Modal.addModalClasses(fileBrowser.container));
-      fileBrowserFor.set(el, fileBrowser);
-    }
-
-    if (isNew) {
-      el.addEventListener('click', () => Modal.open(fileBrowserFor.get(el), el));
-    }
-
-    return fileBrowserFor.get(el).callbacks;
-  };
+  // The FileBrowser mounted in each container. A WeakMap, not a DOM attribute, so a page restored
+  // from the Turbo cache (a copy of the original elements) gets set up again.
+  const fileBrowserForContainer = new WeakMap();
 
   // Shows browse-everything in container: an Element, a selector or a jQuery object.
   //
-  // - without options: reads them from container's data attributes. If it's
-  //   already mounted there, leaves it as it is.
-  // - with options: uses only those options, even if empty ({}), and ignores
-  //   container's data attributes. If it's already mounted there, replaces it, and callbacks
-  //   added to the old one are gone.
+  // The options are container's data attributes, with any given in options overriding them.
   //
-  // Returns an object for adding callbacks, like setupModalButton, which also has unmount().
+  // If it's already mounted there, calling this with no options leaves it as it is, and with
+  // options, even empty ones ({}), replaces it: options and callbacks from before are gone.
+  //
+  // Returns an object for adding callbacks, .show(fn), .done(fn), .cancel(fn) and .fail(fn),
+  // which also has unmount().
   //
   // This is the public BrowseEverything.mount().
   const mount = (container, options) => {
     const el = findElement(container);
     if (!el) { throw new Error(`browse-everything: mount() found no container element for: ${container}`); }
 
-    const existing = fileBrowserFor.get(el);
+    const existing = fileBrowserForContainer.get(el);
     if (existing && existing.container) {
       if (options == null) { return existing.callbacks; }
       existing.detach();
     }
 
-    const fileBrowser = new FileBrowser(options == null ? el.dataset : options);
+    const fileBrowser = new FileBrowser(Object.assign({}, el.dataset, options));
     fileBrowser.callbacks.unmount = () => { fileBrowser.detach(); };
-    fileBrowserFor.set(el, fileBrowser);
+    fileBrowserForContainer.set(el, fileBrowser);
 
     if (el.closest('form')) {
       // The file browser has its own forms, and browsers drop a form nested in another
@@ -694,33 +559,13 @@
     for (const fileBrowser of attachedFileBrowsers) { fileBrowser.refresh(); }
   };
 
-  if (window.jQuery) {
-    // A regular function, not an arrow function, as jQuery passes the elements as `this`.
-    window.jQuery.fn.browseEverything = function (options) {
-      // For an empty selection, callbacks that never run, so chained calls don't throw
-      let result = new FileBrowser().callbacks;
-      this.each((i, el) => {
-        const callbacks = setupModalButton(el, options);
-        if (i === 0) { result = callbacks; }
-      });
-      return result;
-    };
-  }
-
-  Object.assign(BrowseEverything, {
-    mount: mount,
-    // Like $(el).browseEverything(options), for apps without jQuery
-    bootstrapModal: setupModalButton,
-    refresh: refreshAll
-  });
-
   // =========================================================================================
-  // 5. Page events
+  // 4. Page events
   // =========================================================================================
 
-  // Set up data-toggle buttons and inline containers whenever new content may contain them.
-  // Ones already set up are skipped, so running this more than once for the same page (as on a
-  // first page load under Turbo or Turbolinks) is harmless.
+  // Runs fn whenever the page may have new content for us to set up. It can run more than once for
+  // the same page (as on a first page load under Turbo or Turbolinks), so fn should skip what's
+  // already set up.
   //
   // - DOM ready: a first page load, the only event on a page without Turbo or Turbolinks
   // - turbo:load (Turbo, from Hotwire): a first page load, each Turbo Drive visit, and each
@@ -728,31 +573,57 @@
   // - turbo:frame-load (Turbo): content loaded into a Turbo Frame, which fires no turbo:load
   // - turbolinks:load (Turbolinks 5): a first page load, each visit, and each cache restore
   // - page:change (Turbolinks Classic, before version 5): the same, for that older version
+  const onPageLoad = (fn) => {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', fn);
+    } else {
+      fn();
+    }
+    for (const name of ['turbo:load', 'turbo:frame-load', 'turbolinks:load', 'page:change']) {
+      document.addEventListener(name, fn);
+    }
+  };
+
+  // Sets up inline containers
   const setupPage = () => {
     // Inline file browsers from a page Turbo or Turbolinks has since replaced
     for (const fileBrowser of attachedFileBrowsers) {
       if (!fileBrowser.container.isConnected) { fileBrowser.detach(); }
     }
-    for (const el of document.querySelectorAll('[data-toggle="browse-everything"]')) {
-      if (!fileBrowserFor.has(el)) { setupModalButton(el); }
-    }
     for (const el of document.querySelectorAll('[data-browse-everything-inline]')) {
-      if (!fileBrowserFor.has(el)) { mount(el); }
+      if (!fileBrowserForContainer.has(el)) { mount(el); }
     }
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupPage);
-  } else {
-    setupPage();
-  }
-  for (const name of ['turbo:load', 'turbo:frame-load', 'turbolinks:load', 'page:change']) {
-    document.addEventListener(name, setupPage);
-  }
+  // Logs an error, once, if the page has a button for the modal but modal.js isn't loaded.
+  let modalErrorLogged = false;
+  const checkForModalFile = () => {
+    const check = () => {
+      if (modalErrorLogged || BrowseEverything.bootstrapModal) { return; }
+      const button = document.querySelector('[data-toggle="browse-everything"]');
+      if (!button) { return; }
+      modalErrorLogged = true;
+      console.error('browse-everything: a data-toggle="browse-everything" button needs ' +
+        'browse_everything/modal.js. Load browse_everything/modal instead of browse_everything.', button);
+    };
+    // modal.js always runs after this file, so wait until all the page's scripts have run. If the
+    // page had already loaded, wait for the script we're in, which may have modal.js further down.
+    if (document.readyState === 'complete') {
+      setTimeout(check);
+    } else {
+      window.addEventListener('load', check);
+    }
+  };
 
-  for (const name of ['turbo:before-cache', 'turbolinks:before-cache']) {
-    document.addEventListener(name, Modal.removeBeforeCache);
-  }
+  Object.assign(BrowseEverything, {
+    mount: mount,
+    refresh: refreshAll,
+    // For modal.js, not a public API
+    internals: { FileBrowser, onPageLoad }
+  });
+
+  onPageLoad(setupPage);
+  onPageLoad(checkForModalFile);
 
   window.addEventListener('resize', () => {
     for (const fileBrowser of attachedFileBrowsers) { fileBrowser.sizeColumns(); }

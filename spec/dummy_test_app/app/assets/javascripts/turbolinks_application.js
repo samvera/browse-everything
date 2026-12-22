@@ -8,4 +8,4 @@
 
 //= require jquery3
 //= require bootstrap
-//= require browse_everything
+//= require browse_everything/modal

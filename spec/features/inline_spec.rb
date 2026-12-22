@@ -263,6 +263,23 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
 
     it_behaves_like 'choosing files inline'
 
+    it 'is used for options not passed to mount(), and overridden by those that are' do
+      wait_for_inline_browser
+      execute_script(<<~JS)
+        document.querySelector('#browser .ev-root').id = 'first-one';
+        BrowseEverything.mount('#browser', { target: null }).done(function() {
+          document.getElementById('status').textContent = 'Done';
+        });
+      JS
+      expect(page).not_to have_css('#first-one') # replaced, using data-route
+      wait_for_inline_browser
+
+      find(row_selector('file_1.pdf')).check
+      find('button.ev-submit').click
+      expect(page).to have_css('#status', text: 'Done')
+      expect(target_hidden_fields).to be_empty
+    end
+
     it 'gives access to its callbacks through mount(), without mounting it again' do
       wait_for_inline_browser
       find(row_selector('file_1.pdf')).check
