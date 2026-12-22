@@ -1,0 +1,6 @@
+<%# For inline pages: the form the selected files are added to. Separate from the file browser, which has forms of its own. %>
+<%= form_tag('/file', id: 'main_form', method: 'post') do %>
+  <%= button_tag("Save", type: 'submit', class: 'btn btn-primary') %>
+<% end %>
+
+<p id="status">0 items selected</p>

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Turbo (Hotwire) behavior that Turbolinks specs don't cover, in headless Chrome, on the
-# dummy app's /turbo pages (layouts/turbo.html.erb). The basic choose-files flow under
+# dummy app's /turbo pages (app/views/pages/turbo). The basic choose-files flow under
 # Turbo is covered in select_files_spec.rb.
 describe 'Using browse-everything with Turbo', type: :feature, js: true do
   around do |example|
@@ -15,7 +15,7 @@ describe 'Using browse-everything with Turbo', type: :feature, js: true do
   describe 'pages restored from the Turbo cache' do
     before do
       visit '/turbo/other'
-      click_link('Main page') # a Turbo Drive navigation
+      click_link('Modal page') # a Turbo Drive navigation
     end
 
     it 'opens the browser after going away and back' do

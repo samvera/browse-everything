@@ -95,7 +95,7 @@ describe 'Connecting to an OAuth provider in a popup', type: :feature, js: true 
   context 'with Turbo Drive navigation' do
     before do
       visit '/turbo/other'
-      click_link('Main page') # a Turbo Drive navigation
+      click_link('Modal page') # a Turbo Drive navigation
     end
 
     it_behaves_like 'OAuth popup'

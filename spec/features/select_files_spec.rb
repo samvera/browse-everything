@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Choosing files in the browse-everything modal, in headless Chrome, on the dummy app's
-# file_handler/main page. That page's "Browse" button has data-toggle="browse-everything"
+# /turbolinks/modal and /turbo/modal pages. Each page's "Browse" button has data-toggle="browse-everything"
 # and data-target="#main_form"; its done() callback writes "N items selected" to #status,
 # and its cancel() callback shows a "Canceled!" alert.
 #
@@ -69,6 +69,35 @@ describe 'Choosing files', type: :feature, js: true do
         'selected_files[0][file_name]' => 'file_1.pdf',
         'selected_files[0][file_size]' => File.size(file_path).to_s
       )
+    end
+
+    it 'adds to the files already in the target form when opened and submitted again' do
+      ['file 1.pdf', 'file_1.pdf'].each_with_index do |name, i|
+        open_be_dialog
+        find(row_selector(name)).check
+        find('button.ev-submit').click
+        expect(page).to have_css("#main_form input[name='selected_files[#{i}][url]']", visible: false)
+        expect(page).not_to have_css('#browse-everything', visible: true)
+      end
+
+      expect(target_hidden_fields).to include('selected_files[0][file_name]' => 'file 1.pdf',
+                                              'selected_files[1][file_name]' => 'file_1.pdf')
+    end
+
+    it 'moves keyboard focus into the file list' do
+      open_be_dialog
+      expect(page).to have_css('#file-list tr:focus')
+    end
+
+    it 'calls the show callback once the modal markup is complete' do
+      expect(page).to have_button('Browse') # wait for the page before running a script in it
+      execute_script(<<~JS)
+        $('#browse-btn').browseEverything().show(function() {
+          window.footersAtShow = document.querySelectorAll('#browse-everything .modal-content .modal-footer').length;
+        });
+      JS
+      open_be_dialog
+      expect(evaluate_script('window.footersAtShow')).to eq(1)
     end
 
     it 'toggles selection by clicking the file name' do
@@ -154,14 +183,14 @@ describe 'Choosing files', type: :feature, js: true do
   context 'with Turbo Drive navigation' do
     before do
       visit '/turbo/other'
-      click_link('Main page') # a Turbo Drive navigation
+      click_link('Modal page') # a Turbo Drive navigation
     end
 
     it_behaves_like 'choosing files'
   end
 
   context 'with Turbo, on a first page load' do
-    before { visit '/turbo/main' }
+    before { visit '/turbo/modal' }
 
     it_behaves_like 'choosing files'
   end

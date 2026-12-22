@@ -1,4 +1,4 @@
-// For the dummy app's Turbolinks pages (layouts/application.html.erb).
+// For the dummy app's Turbolinks pages (app/views/pages/turbolinks).
 // Turbolinks needs rails-ujs.
 
 //= require rails-ujs
