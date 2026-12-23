@@ -133,18 +133,31 @@
 
 .ev-root .file,
 .ev-root .folder {
+  position: relative; /* for the icon */
   padding: .2em 0 .2em 1.5em;
-  background-position: left center;
-  background-repeat: no-repeat;
-  background-size: 1.1em 1.1em;
 }
 
-.ev-root .file {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5.5h8l3 3v12h-11z' fill='%23fafafa' stroke='%23999'/%3E%3Cpath d='M10.5.5v3h3M5 6.5h6M5 9h6M5 11.5h6' fill='none' stroke='%23999'/%3E%3C/svg%3E");
+/* The icons are masks, so they take the color of the text they're next to */
+.ev-root .file::before,
+.ev-root .folder::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(50% - .55em);
+  width: 1.1em;
+  height: 1.1em;
+  background-color: currentColor;
 }
 
-.ev-root .folder {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M.5 13.5v-11h5l1.5 2h8.5v9z' fill='%23f7d774' stroke='%23c9982b'/%3E%3Cpath d='M1 6.5h14' stroke='%23c9982b'/%3E%3C/svg%3E");
+/*! The file-earmark and folder-fill icons are from Bootstrap Icons 1.13.2, https://icons.getbootstrap.com
+   Copyright (c) 2019-2024 The Bootstrap Authors, MIT License:
+   https://github.com/twbs/icons/blob/v1.13.2/LICENSE */
+.ev-root .file::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z'/%3E%3C/svg%3E");
+}
+
+.ev-root .folder::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.825a2 2 0 0 1-1.991-1.819l-.637-7a2 2 0 0 1 .342-1.31L.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3m-8.322.12q.322-.119.684-.12h5.396l-.707-.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981z'/%3E%3C/svg%3E");
 }
 
 /* ----- Footer, with the number of files selected and the buttons ----- */
