@@ -43,6 +43,23 @@
   `.ev-root` element holding `.ev-header`, `.ev-body` and `.ev-footer`. If your app overrides this
   view, update your copy.
 
+- Accessibility improvements, in the modal and inline:
+  - Files, folders, checkboxes and the provider menu have names that screen readers can read, and
+    folders say whether they're open.
+  - Screen readers are told when files are loading, when loading finishes or fails, and how many files
+    are selected, instead of having the whole file list read out.
+  - Choosing a provider leaves keyboard focus in the provider menu. Closing the modal with Escape
+    returns focus to the button that opened it.
+  - The keyboard, like the mouse, can't be used in the file list while it's loading.
+  - **Breaking:** the markup of the `index`, `_files` and `_providers` views changed. If your app
+    overrides them, update your copies. The provider menu's id is no longer `provider-select`, but
+    different each time: find it by its label, "Source:", or its class, `ev-select`.
+
+- Closing the modal with Escape now runs the `cancel` callbacks, as the Cancel button does.
+
+- Fix: if you choose another provider while one is still loading, the first one's files no longer
+  replace the second's when they arrive.
+
 - Drop support for Rails older than 7.2.0.
 
 - Turbo (Hotwire) support:

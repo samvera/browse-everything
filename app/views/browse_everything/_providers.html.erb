@@ -1,9 +1,11 @@
+<%# A new id each time, so the label works when a page has several file browsers %>
+<% select_id = "provider-select-#{SecureRandom.hex(4)}" %>
 <%# form-inline is bootstrap 3/4; d-flex align-items-center does the same in bootstrap 4/5 %>
 <form class="form-inline d-flex align-items-center">
   <%# mr-2 is bootstrap 4 spacing, me-2 bootstrap 5 %>
-  <label target="provider-select" class="h5 mr-2 me-2">Source:</label>
+  <label for="<%= select_id %>" class="h5 mr-2 me-2">Source:</label>
   <%# form-control is bootstrap 3, custom-select bootstrap 4, form-select bootstrap 5 %>
-  <select class="ev-select form-control custom-select form-select w-auto" id="provider-select">
+  <select class="ev-select form-control custom-select form-select w-auto" id="<%= select_id %>">
     <% browser.providers.each_pair do |key, provider| %>
       <option value="<%=browse_everything_engine.contents_path(key)%>">
         <%= provider.name %>

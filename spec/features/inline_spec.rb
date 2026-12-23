@@ -143,7 +143,7 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
         document.querySelector('#browser a.ev-link').focus();
         document.dispatchEvent(new CustomEvent('ev.refresh'));
       JS
-      expect(page).to have_css('#browser #file-list tr:focus')
+      expect(page).to have_css('#browser #file-list:focus')
     end
 
     it 'calls the cancel callback and clears the selection' do
@@ -257,6 +257,87 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       find(row_selector('file_1.pdf')).check
       find('button.ev-submit').click
       expect(page).to have_css('#main_form input[name="selected_files[0][url]"]', visible: false)
+    end
+  end
+
+  describe 'accessibility' do
+    before do
+      visit '/plain/inline_mount'
+      wait_for_inline_browser
+    end
+
+    # The name a screen reader reads out for the element
+    def accessible_name(element)
+      element.native.accessible_name.squish
+    end
+
+    it 'names the links and checkboxes after their file or folder' do
+      file = find(row_selector('file_1.pdf'))
+      expect(accessible_name(file.find('a.ev-link'))).to eq('file_1.pdf , file')
+      expect(accessible_name(file.find('input'))).to eq('Select file_1.pdf')
+
+      folder = find(row_selector('dir_1'))
+      expect(accessible_name(folder.find('a.ev-link'))).to eq('dir_1 , folder')
+      expect(accessible_name(folder.find('input'))).to eq('Select all files in dir_1')
+    end
+
+    it 'names each provider menu when the page has several file browsers' do
+      execute_script(<<~JS)
+        document.body.insertAdjacentHTML('beforeend', '<div id="browser_2"></div>');
+        BrowseEverything.mount('#browser_2', { route: '/browse' });
+      JS
+      expect(page).to have_select('Source:', count: 2)
+    end
+
+    it 'says whether a folder is open, on its one keyboard-focusable link' do
+      folder = find(row_selector('dir_1'))
+      expect(folder).to have_css('a[href]', count: 1)
+      expect(folder).to have_css('a.ev-link[aria-expanded="false"]')
+
+      folder.find('a.ev-link').send_keys(:enter)
+      expect(folder).to have_css('a.ev-link[aria-expanded="true"]:focus')
+      wait_until_be_loaded
+
+      folder.find('a.ev-link').send_keys(:enter)
+      expect(folder).to have_css('a.ev-link[aria-expanded="false"]:focus')
+    end
+
+    it 'announces loading and the number of files selected' do
+      expect(page).to have_css('.ev-loading-status[role="status"]', text: 'Finished loading', visible: :all)
+      find(row_selector('file_1.pdf')).check
+      expect(page).to have_css('.ev-status[role="status"]', text: '1 file selected')
+    end
+
+    it 'announces an error loading the file list' do
+      allow_any_instance_of(BrowseEverythingController).to receive(:show) do |controller|
+        controller.render plain: 'Something went wrong', status: :internal_server_error
+      end
+      execute_script('BrowseEverything.refresh()')
+      expect(page).to have_css('.ev-files [role="alert"]', text: 'Something went wrong')
+    end
+
+    it 'ignores the keyboard in the file list while it loads, without losing focus' do
+      execute_script(<<~JS)
+        window.fetch = function() { return new Promise(function() {}); }; // never finishes
+        BrowseEverything.refresh();
+      JS
+      expect(page).to have_css('.ev-browser.loading')
+
+      find("#{row_selector('file_1.pdf')} input").send_keys(:space)
+      expect(page).to have_css("#{row_selector('file_1.pdf')} input:focus")
+      find("#{row_selector('dir_1')} a.ev-link").send_keys(:enter)
+      expect(page).to have_css("#{row_selector('dir_1')} a.ev-link:focus")
+
+      expect(find(row_selector('file_1.pdf'))).to have_unchecked_field
+      expect(page).to have_css('.ev-status', text: '0 files selected')
+      expect(page).to have_css("#{row_selector('dir_1')}.collapsed")
+    end
+
+    it 'keeps focus on the submit button after submitting' do
+      find(row_selector('file_1.pdf')).check
+      find('button.ev-submit').send_keys(:enter)
+      expect(page).to have_css('#status', text: '1 items selected')
+      expect(page).to have_css('button.ev-submit:focus')
     end
   end
 

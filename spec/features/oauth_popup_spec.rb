@@ -60,7 +60,7 @@ describe 'Connecting to an OAuth provider in a popup', type: :feature, js: true 
     it 'authorizes in a popup, then shows the provider files' do
       open_be_dialog
 
-      select 'Dropbox', from: 'provider-select'
+      select 'Dropbox', from: 'Source:'
       expect(page).to have_button('Connect to Dropbox')
       wait_until_be_loaded
 
@@ -70,6 +70,42 @@ describe 'Connecting to an OAuth provider in a popup', type: :feature, js: true 
       wait_for('the OAuth popup to open') { evaluate_script('window.testPopups.length') == 1 }
       wait_for('the OAuth popup to close itself') { evaluate_script('window.testPopups[0].closed') }
       expect(page).to have_link('fake.pdf')
+      expect(page).not_to have_button('Connect to Dropbox')
+    end
+  end
+
+  describe 'changing provider' do
+    before do
+      visit '/turbo/modal'
+      open_be_dialog
+    end
+
+    it 'leaves keyboard focus in the provider menu' do
+      find_field('Source:').send_keys('D') # typing in a menu chooses the option starting with it
+      expect(page).to have_button('Connect to Dropbox')
+      wait_until_be_loaded
+      expect(page).to have_css('.ev-providers select:focus')
+    end
+
+    it 'ignores a response for a provider that is no longer chosen' do
+      # Hold back each response until we release it
+      execute_script(<<~JS)
+        var realFetch = window.fetch;
+        window.release = [];
+        window.fetch = function(url, options) {
+          return new Promise(function(resolve) {
+            release.push(function() { resolve(realFetch(url, options)); });
+          });
+        };
+      JS
+      select 'Dropbox', from: 'Source:'
+      select 'File System', from: 'Source:'
+      execute_script('release[1]()')
+      expect(page).to have_css('.ev-browser.loading') # still waiting for Dropbox
+      execute_script('release[0]()')
+      wait_until_be_loaded
+
+      expect(page).to have_link('file_1.pdf')
       expect(page).not_to have_button('Connect to Dropbox')
     end
   end

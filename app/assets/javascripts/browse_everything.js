@@ -202,16 +202,24 @@
 
     expand(node) {
       if (!node || this.isExpanded(node)) { return; }
-      node.row.classList.replace('collapsed', 'expanded');
-      if (node.expander) { node.expander.title = 'Collapse'; }
+      this.setExpanded(node, true);
       this.onExpand(node);
     }
 
     collapse(node) {
       if (!node || !this.isExpanded(node)) { return; }
-      node.row.classList.replace('expanded', 'collapsed');
-      if (node.expander) { node.expander.title = 'Expand'; }
+      this.setExpanded(node, false);
       this.removeChildren(node);
+    }
+
+    setExpanded(node, expanded) {
+      node.row.classList.toggle('expanded', expanded);
+      node.row.classList.toggle('collapsed', !expanded);
+      if (node.expander) { // a folder
+        node.expander.title = expanded ? 'Collapse' : 'Expand';
+        const link = node.row.querySelector('a.ev-link');
+        if (link) { link.setAttribute('aria-expanded', expanded); } // an overridden view may not have it
+      }
     }
 
     // All of node's loaded descendants, depth first, in table order
@@ -250,19 +258,18 @@
 
         const indenter = document.createElement('span');
         indenter.className = 'indenter';
+        indenter.setAttribute('aria-hidden', 'true');
         row.querySelector('td').prepend(indenter);
 
         if (this.isBranch(node)) {
-          node.expander = document.createElement('a');
-          node.expander.href = '#';
-          node.expander.title = 'Expand';
+          node.expander = document.createElement('a'); // no href, so the keyboard skips it
           node.expander.innerHTML = '&nbsp;';
           indenter.append(node.expander);
           row.classList.add('branch');
         } else {
           row.classList.add('leaf');
         }
-        row.classList.add('collapsed');
+        this.setExpanded(node, false);
       }
     }
   }
@@ -310,11 +317,10 @@
     }
 
     // Shows the file browser in container. With focusOnLoad, keyboard focus moves into the file
-    // list each time it loads: right for a modal, but inline it would take focus from the page.
+    // list when it first loads. Normally used only in modal.
     async attach(container, { focusOnLoad } = {}) {
       this.detach();
       this.container = container;
-      this.focusOnLoad = focusOnLoad;
       // A page restored from the Turbo cache has a dead copy of an earlier file browser. Remove
       // it, but leave anything else, such as a loading message from the app, until ours loads.
       for (const el of container.querySelectorAll('.ev-root')) { el.remove(); }
@@ -330,7 +336,7 @@
 
       // Call refresh to get the actual contents of the file browser for
       // selected provider, happens async with loading message.
-      this.refresh();
+      this.refresh({ takeFocus: focusOnLoad });
     }
 
     detach() {
@@ -357,6 +363,12 @@
 
     handleClick(event) {
       let el;
+      // Ignore clicks in the file list while it's loading. Our CSS already blocks mouse clicks then,
+      // but pressing Enter or Space on a link or checkbox also fires a click event.
+      if (this.eventTarget(event, '.ev-browser.loading')) {
+        event.preventDefault();
+        return;
+      }
       if ((el = this.eventTarget(event, 'button.ev-cancel'))) {
         event.preventDefault();
         this.cancel();
@@ -399,33 +411,33 @@
       }
     }
 
-    // Loads or reloads the file list for the provider chosen in the provider <select>
-    async refresh() {
+    // Loads or reloads the file list for the provider chosen in the provider <select>. With
+    // takeFocus, moves keyboard focus into it.
+    async refresh({ takeFocus } = {}) {
       const select = this.find('.ev-providers select');
       if (!select) { return; }
 
+      const url = select.value;
       this.setLoadingIndicator(true);
       try {
-        const html = await request(withQuery(select.value, { accept: this.opts.accept, context: this.opts.context }));
+        const html = await request(withQuery(url, { accept: this.opts.accept, context: this.opts.context }));
         const files = this.find('.ev-files');
-        if (!files) { return; }
+        if (!files || select.value !== url) { return; } // another provider was chosen meanwhile
         // If focus is in the content being replaced, as on a provider's Connect button the user just
         // used, it would be lost, so move it into the new content.
-        const takeFocus = this.focusOnLoad || files.contains(document.activeElement);
+        const hadFocus = files.contains(document.activeElement);
         files.innerHTML = html;
         this.indicateSelected();
         this.setupTable();
-        const focusEl = this.find('#provider_auth, #file-list tr'); // Connect button, or first row
-        if (takeFocus && focusEl) { focusEl.focus(); }
+        const focusEl = this.find('#provider_auth, #file-list'); // Connect button, or the table
+        if ((takeFocus || hadFocus) && focusEl) { focusEl.focus(); }
       } catch (error) {
         if (!(error instanceof RequestError)) { throw error; }
         const files = this.find('.ev-files');
-        if (!files) { return; }
-        if (error.responseText.includes('Refresh token has expired')) {
-          files.textContent = 'Your session has expired. Please clear your cookies.';
-        } else {
-          files.innerHTML = error.responseText;
-        }
+        if (!files || select.value !== url) { return; }
+        const message = error.responseText.includes('Refresh token has expired') ?
+          'Your session has expired. Please clear your cookies.' : error.responseText;
+        files.innerHTML = `<div role="alert">${message}</div>`; // an alert, so screen readers read it out
       } finally {
         this.setLoadingIndicator(false);
       }
@@ -546,6 +558,7 @@
       const body = new URLSearchParams(new FormData(form));
       for (const location of this.selected) { body.append('selected_files[]', location); }
 
+      const hadFocus = button === document.activeElement;
       this.setLoadingIndicator(true);
       try {
         const text = await request(form.getAttribute('data-resolver'), {
@@ -567,6 +580,8 @@
         this.runCallbacks('fail', error.status, error.error, error.responseText);
       } finally {
         this.setLoadingIndicator(false);
+        // Disabling the button while loading made it lose focus
+        if (hadFocus && document.activeElement === document.body) { button.focus(); }
         if (this.onClose) { this.onClose(); }
       }
     }
@@ -608,6 +623,12 @@
       for (const el of container.querySelectorAll('.loading-progress')) { el.classList.toggle('hidden', !loading); }
       for (const el of container.querySelectorAll('.ev-browser')) { el.classList.toggle('loading', loading); }
       for (const button of container.querySelectorAll('.ev-submit')) { button.disabled = loading; }
+
+      // Visually hidden text for screen-readers to announce current status, update with status
+      const status = loading ? 'Loading' : 'Finished loading';
+      for (const el of container.querySelectorAll('.ev-loading-status')) {
+        if (el.textContent !== status) { el.textContent = status; } // only if changed, so it isn't repeated
+      }
     }
   }
 
