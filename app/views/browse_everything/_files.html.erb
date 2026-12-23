@@ -46,11 +46,11 @@
         </td>
         <% if file.container? %>
           <td role="gridcell" class="ev-directory-select">
-            <%= check_box_tag(:select_all, "0", false, class: "ev-select-all") %>
+            <%= check_box_tag(:select_all, "0", false, id: nil, class: "ev-select-all", "aria-label": "Select all files in #{file.name}") %>
           </td>
         <% else %>
           <td role="gridcell" class="ev-file-select">
-            <%= check_box_tag(file.id.to_s.parameterize, "0", false, class: "ev-select-file") %>
+            <%= check_box_tag(file.id.to_s.parameterize, "0", false, class: "ev-select-file", "aria-label": "Select #{file.name}") %>
           </td>
         <% end %>
 

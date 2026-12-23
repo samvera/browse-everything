@@ -44,7 +44,7 @@
   view, update your copy.
 
 - Accessibility improvements, in the modal and inline:
-  - Files and folders have names that screen readers can read.
+  - Files, folders and checkboxes have names that screen readers can read.
   - **Breaking:** the markup of the `_files` view changed. If your app overrides it, update your copy.
 
 - Drop support for Rails older than 7.2.0.

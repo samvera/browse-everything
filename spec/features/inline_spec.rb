@@ -271,12 +271,14 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       element.native.accessible_name.squish
     end
 
-    it 'names the links after their file or folder' do
+    it 'names the links and checkboxes after their file or folder' do
       file = find(row_selector('file_1.pdf'))
       expect(accessible_name(file.find('a.ev-link'))).to eq('file_1.pdf , file')
+      expect(accessible_name(file.find('input'))).to eq('Select file_1.pdf')
 
       folder = find(row_selector('dir_1'))
       expect(accessible_name(folder.find('a.ev-link'))).to eq('dir_1 , folder')
+      expect(accessible_name(folder.find('input'))).to eq('Select all files in dir_1')
     end
   end
 
