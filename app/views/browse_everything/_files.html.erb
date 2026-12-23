@@ -1,11 +1,11 @@
-  <table id="file-list" role="grid" tabindex="-1" title="Choose files to upload from the table below" aria-live="polite">
+  <table id="file-list" tabindex="-1" title="Choose files to upload from the table below" aria-live="polite">
     <thead>
-      <tr role="row" tabindex="-1">
-        <th role="columnheader">Name</th>
-        <th role="columnheader">Select All?</th>
-        <th role="columnheader">Size</th>
-        <th role="columnheader">Kind</th>
-        <th role="columnheader">Modified</th>
+      <tr tabindex="-1">
+        <th>Name</th>
+        <th>Select All?</th>
+        <th>Size</th>
+        <th>Kind</th>
+        <th>Modified</th>
       </tr>
     </thead>
     <% provider_contents.each_with_index do |file, index| %>
@@ -20,14 +20,13 @@
          <% disabled = file.size > max_size %>
       <% end %>
 
-      <tr role="row"
-          tabindex="-1"
+      <tr tabindex="-1"
           data-ev-location="<%= file.location %>"
           data-tt-id="<%= path %>"
           data-tt-parent-id="<%= parent %>"
           data-tt-branch="<%= file.container? ? 'true' : 'false' %>">
 
-        <td role="gridcell" title="<%= file.name %>" class="<%=file.container? ? 'ev-container' : 'ev-file'%> ev-file-name">
+        <td title="<%= file.name %>" class="<%=file.container? ? 'ev-container' : 'ev-file'%> ev-file-name">
           <% if disabled %>
             <span title="<%= t('browse_everything.size_disabled', max_size: max_human_size) %>"
                   class="<%=file.container? ? 'folder' : 'file'%>">
@@ -45,33 +44,33 @@
           <% end %>
         </td>
         <% if file.container? %>
-          <td role="gridcell" class="ev-directory-select">
+          <td class="ev-directory-select">
             <%= check_box_tag(:select_all, "0", false, id: nil, class: "ev-select-all", "aria-label": "Select all files in #{file.name}") %>
           </td>
         <% else %>
-          <td role="gridcell" class="ev-file-select">
+          <td class="ev-file-select">
             <%= check_box_tag(file.id.to_s.parameterize, "0", false, class: "ev-select-file", "aria-label": "Select #{file.name}") %>
           </td>
         <% end %>
 
         <% if file.size %>
-          <td role="gridcell" class="ev-file-size">
+          <td class="ev-file-size">
             <%= file_size_to_human_size(file.size) %>
           </td>
         <% else %>
-          <td role="gridcell" class="ev-file-size">Unknown</td>
+          <td class="ev-file-size">Unknown</td>
         <% end %>
 
-        <td role="gridcell" class="ev-file-kind" title="<%= file.type %>">
+        <td class="ev-file-kind" title="<%= file.type %>">
           <%= file.type %>
         </td>
 
         <% if file.mtime %>
-          <td role="gridcell" class="ev-file-date">
+          <td class="ev-file-date">
             <%= file.mtime.strftime('%F %R') %>
           </td>
         <% else %>
-          <td role="gridcell" class="ev-file-date">Unknown</td>
+          <td class="ev-file-date">Unknown</td>
         <% end %>
     </tr>
   <% end %>
