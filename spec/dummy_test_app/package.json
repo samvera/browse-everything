@@ -1,5 +1,16 @@
 {
   "name": "dummy",
   "private": true,
-  "dependencies": {}
+  "scripts": {
+    "prebuild": "rm -rf node_modules/browse-everything && npm install --install-links",
+    "build": "esbuild app/javascript/*.* --bundle --sourcemap --format=esm --outdir=app/assets/builds --public-path=/assets"
+  },
+  "dependencies": {
+    "@popperjs/core": "^2.11.8",
+    "bootstrap": "^5.3.0",
+    "browse-everything": "file:../.."
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
 }

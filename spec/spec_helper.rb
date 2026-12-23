@@ -23,6 +23,18 @@ RSpec.configure do |config|
   # wait_until_be_loaded, open_be_dialog (spec/support/browse_everything_helpers.rb)
   config.include BrowseEverythingHelpers, type: :feature
 
+  # Specs tagged :npm_package use the dummy app's /bundled pages: browse-everything installed as an npm
+  # package and bundled with esbuild, the way jsbundling-rails does it. They're only run when asked
+  # for, because they need Node, and the bundle created first:
+  #
+  #   (cd spec/dummy_test_app && npm run build)
+  #   bundle exec rspec --tag npm_package
+  #
+  # Run the build again after changing our JavaScript or CSS. npm runs the "prebuild" script in the
+  # dummy app's package.json first, which installs a fresh copy of browse-everything from this repo's
+  # root folder. See also the .npmrc there.
+  config.filter_run_excluding :npm_package
+
   config.before(:each, type: :feature) { WebMock.disable! }
   config.after(:each, type: :feature) do
     WebMock.enable!

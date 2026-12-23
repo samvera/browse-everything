@@ -4,12 +4,20 @@
     <title>Dummy (<%= params[:js_stack] %>)</title>
     <%= csrf_meta_tags %>
 
-    <%= stylesheet_link_tag(params[:js_stack] == 'plain' ? 'plain_application' : 'loads_bootstrap_application') %>
-    <%# turbolinks_application.js, turbo_application.js or plain_application.js %>
-    <%= javascript_include_tag "#{params[:js_stack]}_application" %>
+    <% if params[:js_stack] == 'plain' %>
+      <%= stylesheet_link_tag 'plain_application' %>
+    <% elsif params[:js_stack] == 'bundled' %>
+      <%# built along with bundled_application.js, from the CSS it imports %>
+      <%= stylesheet_link_tag 'bundled_application' %>
+    <% else %>
+      <%= stylesheet_link_tag 'loads_bootstrap_application' %>
+    <% end %>
+
+    <%# Each folder of pages has its own JavaScript: turbo_application.js for the turbo pages, etc. %>
     <% if params[:js_stack] == 'turbo' %>
-      <%# turbo-rails ships Turbo as an ES module, so it can't be //= required into a manifest %>
-      <script type="module" src="<%= asset_path('turbo.min.js') %>"></script>
+      <%= javascript_importmap_tags 'turbo_application' %>
+    <% else %>
+      <%= javascript_include_tag "#{params[:js_stack]}_application", type: ('module' if params[:js_stack] == 'bundled') %>
     <% end %>
   </head>
 

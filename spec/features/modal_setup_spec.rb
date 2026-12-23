@@ -3,8 +3,8 @@
 # How the modal finds Bootstrap, and what happens when something it needs isn't loaded, in headless
 # Chrome. Choosing files in the modal is covered in select_files_spec.rb.
 #
-# The dummy app's /turbo pages load Bootstrap 5 and jQuery. Bootstrap 4 is stood in for by a fake
-# version of its .modal() jQuery plugin.
+# The dummy app's /turbolinks pages load Bootstrap 5 and jQuery; its /turbo pages load Bootstrap 5 and
+# no jQuery. Bootstrap 4 is stood in for by a fake version of its .modal() jQuery plugin.
 describe 'Setting up the browse-everything modal', type: :feature, js: true do
   around do |example|
     original_config = BrowseEverything.config
@@ -21,9 +21,13 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
     JS
   end
 
+  def put_bootstrap4_on_window
+    execute_script("window.bootstrap = { Modal: { VERSION: '4.6.2' } }")
+  end
+
   describe 'the bootstrap and jQuery options' do
     before do
-      visit '/turbo/modal'
+      visit '/turbolinks/modal'
       expect(page).to have_button('Browse')
       record_console_errors
       # The fake .modal() records the calls made to it in fakeCalls. It replaces the one Bootstrap 5
@@ -41,10 +45,6 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
     # options is JavaScript source. The route and target come from the button's data attributes.
     def set_up_button(options = '')
       execute_script("BrowseEverything.bootstrapModal(document.getElementById('browse-btn'), { #{options} })")
-    end
-
-    def put_bootstrap4_on_window
-      execute_script("window.bootstrap = { Modal: { VERSION: '4.6.2' } }")
     end
 
     def expect_opened_with_bootstrap5
@@ -93,26 +93,27 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
       expect(evaluate_script('fakeCalls')).to eq(%w[show hide])
     end
 
-    it 'cleans up before Turbo caches the page with the Bootstrap that opened it' do
-      open_be_dialog
-      execute_script(<<~JS)
-        window.bootstrap5 = window.bootstrap;
-        window.modalElement = document.getElementById('browse-everything');
-      JS
-      expect(evaluate_script('!!bootstrap5.Modal.getInstance(modalElement)')).to be(true)
-      put_bootstrap4_on_window
-
-      execute_script("Turbo.visit('/turbo/other')")
-      expect(page).to have_css('#other-page')
-      expect(evaluate_script('!!bootstrap5.Modal.getInstance(modalElement)')).to be(false)
-    end
-
     it 'logs an error if the jQuery it is given has no .modal()' do
       set_up_button('jQuery: { fn: {} }')
       click_button('Browse')
       expect(evaluate_script('consoleErrors')).to contain_exactly(/jQuery option has no \.modal\(\)/)
       expect(page).not_to have_css('#browse-everything', visible: :all)
     end
+  end
+
+  it 'cleans up before Turbo caches the page with the Bootstrap that opened it' do
+    visit '/turbo/modal'
+    open_be_dialog
+    execute_script(<<~JS)
+      window.bootstrap5 = window.bootstrap;
+      window.modalElement = document.getElementById('browse-everything');
+    JS
+    expect(evaluate_script('!!bootstrap5.Modal.getInstance(modalElement)')).to be(true)
+    put_bootstrap4_on_window
+
+    execute_script("Turbo.visit('/turbo/other')")
+    expect(page).to have_css('#other-page')
+    expect(evaluate_script('!!bootstrap5.Modal.getInstance(modalElement)')).to be(false)
   end
 
   it "overrides a button's data attributes with the options it is given" do
@@ -129,12 +130,26 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
     expect(page).not_to have_css('#main_form input[name^="selected_files"]', visible: false)
   end
 
+  # The file as Propshaft or a bundler loads it. Sprockets would include the core, for the require.
+  it 'stops with a clear error if modal.js runs without the core' do
+    visit '/plain/modal_button'
+    expect(page).to have_button('Browse')
+    modal_js = BrowseEverything::Engine.root.join('app/assets/javascripts/browse_everything/modal.js').read
+    error = evaluate_script(<<~JS)
+      (function() {
+        delete window.BrowseEverything;
+        try { (0, eval)(#{modal_js.to_json}); } catch (e) { return e.message; }
+      })()
+    JS
+    expect(error).to eq('browse-everything: import "browse-everything" before "browse-everything/modal".')
+  end
+
   describe 'a data-toggle button without browse_everything/modal.js' do
     before { visit '/plain/modal_button' }
 
     it 'logs an error naming the file' do
       expect(page).to have_button('Browse')
-      expect(evaluate_script('consoleErrors')).to contain_exactly(%r{Load browse_everything/modal instead})
+      expect(evaluate_script('consoleErrors')).to contain_exactly(%r{load browse_everything/modal instead})
     end
 
     # In browse_everything/modal, the core comes first. If the script runs once the page has loaded,

@@ -1,20 +1,20 @@
-//= require browse_everything/tree
-//
 // browse-everything's front end, in plain JavaScript: no jQuery, no plugins.
 //
-// A classic script, not an ES module, so Sprockets can serve it. It sets one global,
-// window.BrowseEverything. The file tree is in browse_everything/tree.js, which Sprockets
-// includes before this file (the require above).
+// It sets one global, window.BrowseEverything. It's a classic script, with no import or export, so
+// that this one file works everywhere: Sprockets can add it to a bundle, where import or export
+// would be a syntax error that stops the app's whole bundle, and importmap and JavaScript bundlers
+// can import it, which runs it.
 //
 // This is the core, enough to show browse-everything inline in a page. Showing it in a Bootstrap
-// modal is in browse_everything/modal.js, which apps that use the modal load instead of this file
-// (it includes this one).
+// modal is in browse_everything/modal.js. With Sprockets, apps that use the modal load that file
+// instead of this one (it includes this one). With importmap or a bundler, they import both.
 //
 // Sections, in order:
 //   1. Helpers
-//   2. FileBrowser: one browse-everything instance, shown in a container element
-//   3. Public API: window.BrowseEverything, and inline containers
-//   4. Page events: setup, Turbo/Turbolinks, ev.refresh
+//   2. Tree: the expandable file list
+//   3. FileBrowser: one browse-everything instance, shown in a container element
+//   4. Public API: window.BrowseEverything, and inline containers
+//   5. Page events: setup, Turbo/Turbolinks, ev.refresh
 //
 // Syntax is limited to ES2017 (classes, arrow functions, async/await), which asset pipeline
 // minifiers have handled for years: Terser, and Uglifier with harmony: true. Not ES2020's
@@ -22,12 +22,11 @@
 (() => {
   'use strict';
 
-  // tree.js has already created window.BrowseEverything, with Tree in it.
-  const BrowseEverything = window.BrowseEverything;
-  const { Tree } = BrowseEverything;
+  // Loading this file twice would set up every page event listener twice. That happens with
+  // importmap on Sprockets, where modal.js includes a copy of this file and apps import both.
+  if (window.BrowseEverything) { return; }
 
-  // Loading this file twice would set up every page event listener twice.
-  if (BrowseEverything.mount) { return; }
+  const BrowseEverything = window.BrowseEverything = {};
 
   // =========================================================================================
   // 1. Helpers
@@ -140,7 +139,136 @@
   };
 
   // =========================================================================================
-  // 2. FileBrowser
+  // 2. Tree
+  //
+  // Turns the file list <table> into an expandable tree. It replaces the parts of the
+  // jquery.treetable plugin browse-everything used, and produces the same markup and
+  // classes, which the CSS styles:
+  //   - table.treetable
+  //   - each row: tr.branch (a folder) or tr.leaf (a file); and tr.expanded or tr.collapsed
+  //   - in each row: --ev-depth, a CSS custom property, how many folders deep it is
+  //   - in each row's first cell, a span.indenter, holding an <a> expander for folders
+  //
+  // It builds the tree from these row attributes, which the server renders:
+  //   data-tt-id         the row's id (its contents URL)
+  //   data-tt-parent-id  its parent row's id; empty for top-level rows
+  //   data-tt-branch     "true" for folders
+  //
+  // A folder's rows are loaded from the server when it's expanded (by the onExpand
+  // function given to the Tree), and removed again when it's collapsed.
+  // =========================================================================================
+
+  class Tree {
+    constructor(table, onExpand) {
+      this.table = table;
+      this.onExpand = onExpand;
+      this.nodes = new Map(); // id -> node
+
+      table.classList.add('treetable');
+      this.addRows(table.querySelectorAll('tbody tr'));
+
+      table.addEventListener('click', (event) => {
+        const expander = event.target.closest('span.indenter > a');
+        if (!expander) { return; }
+        event.preventDefault();
+        this.toggleBranch(this.nodeForRow(expander.closest('tr')));
+      });
+    }
+
+    node(id) {
+      return this.nodes.get(id);
+    }
+
+    nodeForRow(row) {
+      return row && this.nodes.get(row.getAttribute('data-tt-id'));
+    }
+
+    isBranch(node) {
+      return node.row.getAttribute('data-tt-branch') === 'true';
+    }
+
+    isExpanded(node) {
+      return node.row.classList.contains('expanded');
+    }
+
+    toggleBranch(node) {
+      if (!node) { return; }
+      if (this.isExpanded(node)) {
+        this.collapse(node);
+      } else {
+        this.expand(node);
+      }
+    }
+
+    expand(node) {
+      if (!node || this.isExpanded(node)) { return; }
+      node.row.classList.replace('collapsed', 'expanded');
+      if (node.expander) { node.expander.title = 'Collapse'; }
+      this.onExpand(node);
+    }
+
+    collapse(node) {
+      if (!node || !this.isExpanded(node)) { return; }
+      node.row.classList.replace('expanded', 'collapsed');
+      if (node.expander) { node.expander.title = 'Expand'; }
+      this.removeChildren(node);
+    }
+
+    // All of node's loaded descendants, depth first, in table order
+    descendants(node) {
+      return node.children.flatMap((child) => [child, ...this.descendants(child)]);
+    }
+
+    // Adds rows (loaded from the server) as node's children, right after its row.
+    addChildren(node, rows) {
+      node.row.after(...rows);
+      this.addRows(rows);
+    }
+
+    removeChildren(node) {
+      for (const child of node.children) {
+        this.removeChildren(child);
+        child.row.remove();
+        this.nodes.delete(child.id);
+      }
+      node.children = [];
+    }
+
+    addRows(rows) {
+      for (const row of rows) {
+        const id = row.getAttribute('data-tt-id');
+        if (id == null) { continue; }
+
+        const parent = this.nodes.get(row.getAttribute('data-tt-parent-id')) || null;
+        const node = { id, row, parent, children: [], expander: null };
+        if (parent) { parent.children.push(node); }
+        this.nodes.set(id, node);
+
+        let depth = 0;
+        for (let ancestor = parent; ancestor; ancestor = ancestor.parent) { depth++; }
+        row.style.setProperty('--ev-depth', depth); // browse_everything.css indents the row by this
+
+        const indenter = document.createElement('span');
+        indenter.className = 'indenter';
+        row.querySelector('td').prepend(indenter);
+
+        if (this.isBranch(node)) {
+          node.expander = document.createElement('a');
+          node.expander.href = '#';
+          node.expander.title = 'Expand';
+          node.expander.innerHTML = '&nbsp;';
+          indenter.append(node.expander);
+          row.classList.add('branch');
+        } else {
+          row.classList.add('leaf');
+        }
+        row.classList.add('collapsed');
+      }
+    }
+  }
+
+  // =========================================================================================
+  // 3. FileBrowser
   //
   // One browse-everything instance: its options, callbacks and selected files. attach()
   // loads the file browser's HTML from the server into a container element, and handles the
@@ -484,10 +612,10 @@
   }
 
   // =========================================================================================
-  // 3. Public API
+  // 4. Public API
   //
   // Containers that show browse-everything inline in the page are set up in one of two ways:
-  //   - data attributes: data-browse-everything-inline elements, found by setupPage in section 4
+  //   - data attributes: data-browse-everything-inline elements, found by setupPage in section 5
   //   - plain JavaScript: window.BrowseEverything.mount(container, options)
   //
   // Also window.BrowseEverything.refresh(). modal.js adds window.BrowseEverything.bootstrapModal().
@@ -543,7 +671,7 @@
   };
 
   // =========================================================================================
-  // 4. Page events
+  // 5. Page events
   // =========================================================================================
 
   // Runs fn whenever the page may have new content for us to set up. It can run more than once for
@@ -587,7 +715,8 @@
       if (!button) { return; }
       modalErrorLogged = true;
       console.error('browse-everything: a data-toggle="browse-everything" button needs ' +
-        'browse_everything/modal.js. Load browse_everything/modal instead of browse_everything.', button);
+        'browse_everything/modal.js. With Sprockets, load browse_everything/modal instead of ' +
+        'browse_everything. With importmap or a bundler, import "browse-everything/modal" too.', button);
     };
     // modal.js always runs after this file, so wait until all the page's scripts have run. If the
     // page had already loaded, wait for the script we're in, which may have modal.js further down.

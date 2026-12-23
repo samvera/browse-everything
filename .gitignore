@@ -20,3 +20,7 @@ spec/dummy_test_app/tmp
 spec/dummy_test_app/db
 spec/dummy_test_app/log
 !spec/dummy_test_app/tmp/.gitkeep
+spec/dummy_test_app/node_modules
+spec/dummy_test_app/package-lock.json
+spec/dummy_test_app/app/assets/builds/*
+!spec/dummy_test_app/app/assets/builds/.keep

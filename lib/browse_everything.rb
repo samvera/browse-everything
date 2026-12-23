@@ -8,6 +8,7 @@ require 'browse_everything/retriever'
 module BrowseEverything
   autoload :Browser,   'browse_everything/browser'
   autoload :FileEntry, 'browse_everything/file_entry'
+  autoload :NpmVersionCheck, 'browse_everything/npm_version_check'
 
   module Driver
     autoload :Base,        'browse_everything/driver/base'

@@ -13,6 +13,7 @@ require 'sprockets/railtie'
 require 'jquery-rails'
 require 'turbolinks'
 require 'turbo-rails'
+require 'importmap-rails'
 
 module Dummy
   class Application < Rails::Application
