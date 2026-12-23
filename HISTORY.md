@@ -50,6 +50,7 @@
     are selected, instead of having the whole file list read out.
   - Choosing a provider leaves keyboard focus in the provider menu. Closing the modal with Escape
     returns focus to the button that opened it.
+  - The keyboard, like the mouse, can't be used in the file list while it's loading.
   - **Breaking:** the markup of the `index`, `_files` and `_providers` views changed. If your app
     overrides them, update your copies. The provider menu's id is no longer `provider-select`, but
     different each time: find it by its label, "Source:", or its class, `ev-select`.

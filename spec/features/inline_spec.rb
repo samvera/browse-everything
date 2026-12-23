@@ -315,6 +315,23 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       execute_script('BrowseEverything.refresh()')
       expect(page).to have_css('.ev-files [role="alert"]', text: 'Something went wrong')
     end
+
+    it 'ignores the keyboard in the file list while it loads, without losing focus' do
+      execute_script(<<~JS)
+        window.fetch = function() { return new Promise(function() {}); }; // never finishes
+        BrowseEverything.refresh();
+      JS
+      expect(page).to have_css('.ev-browser.loading')
+
+      find("#{row_selector('file_1.pdf')} input").send_keys(:space)
+      expect(page).to have_css("#{row_selector('file_1.pdf')} input:focus")
+      find("#{row_selector('dir_1')} a.ev-link").send_keys(:enter)
+      expect(page).to have_css("#{row_selector('dir_1')} a.ev-link:focus")
+
+      expect(find(row_selector('file_1.pdf'))).to have_unchecked_field
+      expect(page).to have_css('.ev-status', text: '0 files selected')
+      expect(page).to have_css("#{row_selector('dir_1')}.collapsed")
+    end
   end
 
   describe 'data-browse-everything-inline' do

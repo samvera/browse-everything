@@ -363,6 +363,12 @@
 
     handleClick(event) {
       let el;
+      // Ignore clicks in the file list while it's loading. Our CSS already blocks mouse clicks then,
+      // but pressing Enter or Space on a link or checkbox also fires a click event.
+      if (this.eventTarget(event, '.ev-browser.loading')) {
+        event.preventDefault();
+        return;
+      }
       if ((el = this.eventTarget(event, 'button.ev-cancel'))) {
         event.preventDefault();
         this.cancel();
