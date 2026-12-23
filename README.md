@@ -70,9 +70,6 @@ generate a sprockets using app.
     them that way. The browse_everything installer is not capable of doing this
     in an automated fashion.
 
-* Good news: The `bootstrap4` CSS is tentatively demonstrated working with bootstrap 5
-too.
-
 ### Possible path to a revived gem
 
 If there are interest and resources, assuming a major version release.
@@ -142,11 +139,34 @@ If you prefer not to use the generator, or need info on how to set up providers 
 
 ### CSS
 
-browse-everything's CSS builds on Bootstrap's, from bootstrap 3 or bootstrap 4.
+browse-everything's CSS is one plain CSS file, `browse_everything`. It's the same for Bootstrap 3, 4 or 5,
+and for apps without Bootstrap.
 
-**For bootstrap3 support**, your app should include the [bootstrap-sass](https://github.com/twbs/bootstrap-sass) gem in it's Gemfile, and following the install directions for bootstrap-sass, should have `@import 'bootstrap-sprockets'` and `@import 'bootstrap'` in it's application.scss. After those lines, add `@import "browse_everything/browse_everything_bootstrap3";` to your application.scss.
+It only does layout. Buttons, links and menus look the way they do in the rest of your app, from Bootstrap
+or your own CSS.
 
-**For bootstrap4 support**, your app should include the [bootstrap](https://github.com/twbs/bootstrap-rubygem) gem in it's Gemfile, and following the install directions for that gem should have `@import "bootstrap";` in it's application.scss. After that line, add `@import 'browse_everything/browse_everything_bootstrap4'` to your application.scss.
+In a Sass file, such as `application.scss`:
+
+```scss
+@import "bootstrap"; // if your app uses it
+@import "browse_everything";
+```
+
+Or in a plain CSS file, such as `application.css`:
+
+```css
+/*
+ *= require browse_everything
+ */
+```
+
+**Without Bootstrap**, you may want to review how browse-everything looks in your app, and style some
+elements, such as the buttons. You can use these classes:
+
+- `ev-button`: every button, along with `ev-button--primary` (Submit and Connect) or `ev-button--danger`
+  (Cancel)
+- `ev-select`: the provider menu
+- `ev-link`: file and folder names
 
 ### Javascript
 
@@ -157,11 +177,14 @@ JavaScript with Uglifier (`config.assets.js_compressor = :uglifier`), switch to 
 [terser](https://github.com/ahorek/terser-ruby) gem (`:terser`), or use
 `Uglifier.new(harmony: true)`; Uglifier's default mode only reads ES5.
 
-### Migration CSS inclusion from pre-1.0
+### Migrating CSS from 1.x
 
-If your app has installed a previous version of browse-everything, you may have a generated file at `./app/assets/stylesheets/browse_everything.scss`, which has a line in it `@import "browse_everything/browse_everything";`.  That import should no longer be used; it can be changed to `@import "browse_everything/browse_everything_bootstrap3"` instead.
+Replace `@import "browse_everything/browse_everything_bootstrap3"` or
+`@import "browse_everything/browse_everything_bootstrap4"` with `@import "browse_everything"`.
 
-However, we also recommend merging the contents of this file into your main `application.scss` file, as documented in the current install instructions. With the separate generated file with bootstrap imports, you may likely be including bootstrap CSS in your generated CSS bundle twice, if you also have that import in your main application.scss already.
+If your app has a generated file at `./app/assets/stylesheets/browse_everything.scss`, from an old version
+of browse-everything, delete it and put the import in your main `application.scss` instead. It has the same
+name as browse-everything's own file, so your app would load it in place of ours.
 
 ## Usage
 
@@ -183,17 +206,19 @@ Bootstrap's JavaScript is needed only for the modal. Both ways take the same
 #### Bootstrap Modal
 
 **Setup.** The modal works with Bootstrap 3, 4 or 5. Load Bootstrap's JavaScript yourself, before
-browse_everything, along with jQuery for Bootstrap 3 or 4. For example, with Bootstrap 4 from the
+`browse_everything/modal`, along with jQuery for Bootstrap 3 or 4. For example, with Bootstrap 4 from the
 [bootstrap](https://github.com/twbs/bootstrap-rubygem) gem and jQuery from
 [jquery-rails](https://github.com/rails/jquery-rails), in `app/assets/javascripts/application.js`:
 
 ```javascript
 //= require jquery3
 //= require bootstrap
-//= require browse_everything
+//= require browse_everything/modal
 ```
 
-Add the [CSS](#css) for your version of Bootstrap too.
+`browse_everything/modal` includes `browse_everything`, so you don't need to require both.
+
+Add the [CSS](#css) too.
 
 **With data attributes.** Add `data-toggle="browse-everything"` to a button that should launch browse-everything modal, and browse-everything sets
 it up when the page loads. The selected files are added to the
@@ -239,17 +264,34 @@ BrowseEverything.bootstrapModal(document.getElementById("browse"), { route: "/br
   .done(function(files) { /* ... */ });
 ```
 
+**If browse-everything can't find your Bootstrap**, or misidentifies which version it is, pass
+`bootstrap` (Bootstrap 5) or `jQuery` (Bootstrap 3 or 4). For example, Bootstrap 5 imported as a module
+usually isn't available as `window.bootstrap`, where browse-everything looks for it. For a button with
+`data-route` and `data-target`:
+
+```javascript
+import * as bootstrap from "bootstrap";
+
+BrowseEverything.bootstrapModal(document.getElementById("browse"), { bootstrap: bootstrap });
+```
+
+`$(button).browseEverything(options)` takes `bootstrap` and `jQuery` as well.
+
+`data-toggle` buttons can't be passed objects. If you use them with Bootstrap 5 imported as a module, set
+`window.bootstrap = bootstrap` instead, any time before the user clicks the button.
+
 See [JavaScript Methods](https://github.com/samvera/browse-everything/wiki/JavaScript-Methods) for more.
 
 #### Inline (No Dependencies)
 
-**Setup.** In `app/assets/javascripts/application.js`, load browse_everything Javascript:
+**Setup.** In `app/assets/javascripts/application.js`, load browse_everything Javascript.
+(`browse_everything/modal` includes it, if your app uses the modal too.)
 
 ```javascript
 //= require browse_everything
 ```
 
-Add the [CSS](#css) too. For now, that does still need Bootstrap's CSS.
+Add the [CSS](#css) too.
 
 **With data attributes.** Add `data-browse-everything-inline` to an element, and browse-everything is
 shown in it when the page loads. The selected files are added to the `data-target` form, as hidden
@@ -305,11 +347,13 @@ remove it, call `unmount()` on what `mount()` returned.
 | target          | selector, element or jQuery object | null | A form to add the selected files to, as hidden fields.         |
 | context         | text            | null            | App-specific context information (passed with each request)    |
 | accept          | MIME mask       | */*             | A list of acceptable MIME types to browse (e.g., 'video/*')    |
+| bootstrap       | object          | `window.bootstrap` | Modal only: the Bootstrap 5 to use, [if it isn't found](#bootstrap-modal). |
+| jQuery          | function        | `window.jQuery` | Modal only: the jQuery, with Bootstrap 3 or 4 loaded, to use, [if it isn't found](#bootstrap-modal). |
 
-You can also give these as data attributes on the button or inline element: `data-route`, `data-target`,
-`data-context` and `data-accept`. browse-everything reads them when you call its JavaScript with no
-options, as in `$("#browse").browseEverything()`. That's handy when an option comes from a Rails helper,
-like `data-route="<%= browse_everything_engine.root_path %>"`.
+You can also give the first four as data attributes on the button or inline element: `data-route`,
+`data-target`, `data-context` and `data-accept`. That's handy when an option comes from a Rails helper,
+like `data-route="<%= browse_everything_engine.root_path %>"`. If you also pass options in JavaScript, they
+override the matching data attributes, and the rest still come from the data attributes.
 
 With a `target`, the selected files are added to that form as hidden fields, which post back to Rails
 as the array described in [The Results](#the-results-data-structure). If the user selects files more than

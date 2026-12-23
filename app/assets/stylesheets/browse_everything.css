@@ -1,0 +1,227 @@
+/*
+ * browse-everything's layout, for every app: with Bootstrap 3, 4 or 5, or without Bootstrap.
+ *
+ * It doesn't style buttons, links, menus or fonts. Those look the way they do in the rest of the app,
+ * from Bootstrap or the app's own CSS.
+ *
+ * Plain CSS, not Sass, so any app can load it. Some apps @import it from their own Sass, though, so
+ * avoid anything the old sassc compiler can't read, such as min() or max().
+ *
+ * Sizes are in em, not rem, because Bootstrap 3 sets 1rem to 10px.
+ */
+
+/* ----- Header, with the provider menu ----- */
+
+.ev-root .ev-header {
+  padding: 8px;
+}
+
+.ev-root .ev-providers form {
+  display: flex;
+  align-items: center;
+}
+
+.ev-root .ev-providers label {
+  margin: 0 .5em 0 0;
+}
+
+.ev-root .ev-select {
+  width: auto;
+}
+
+/* ----- File list ----- */
+
+.ev-root .ev-body {
+  position: relative; /* for .loading-progress */
+}
+
+.ev-root .ev-files {
+  height: 50vh;
+  overflow: auto;
+  container-type: inline-size; /* for the @container rules below */
+}
+
+/* Shown instead of the list, for a provider the user hasn't connected to yet */
+.ev-root .ev-auth-prompt {
+  padding: 8px;
+}
+
+/* Column widths come from the header cells, and don't change as folders are opened. */
+.ev-root .ev-files table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  line-height: 1;
+}
+
+/* Name has no width, so it takes the space the others leave */
+.ev-root .ev-files th:nth-child(2) { width: 6em; } /* Select All? */
+.ev-root .ev-files th:nth-child(3) { width: 6.5em; } /* Size */
+.ev-root .ev-files th:nth-child(4) { width: 11em; } /* Kind */
+.ev-root .ev-files th:nth-child(5) { width: 9em; } /* Modified */
+
+/* In narrow spaces, hide the less important columns. These go by the width of the file list, not the
+   window, so they work inline and in a modal. 750px is a bit less than a full-size large Bootstrap
+   modal (800px), so nothing is hidden there. */
+@container (max-width: 750px) {
+  /* Kind and Modified */
+  .ev-root .ev-files th:nth-child(4),
+  .ev-root .ev-files td:nth-child(4),
+  .ev-root .ev-files th:nth-child(5),
+  .ev-root .ev-files td:nth-child(5) {
+    display: none;
+  }
+}
+
+@container (max-width: 28em) {
+  /* Size */
+  .ev-root .ev-files th:nth-child(3),
+  .ev-root .ev-files td:nth-child(3) {
+    display: none;
+  }
+}
+
+.ev-root .ev-files thead {
+  /* Bootstrap 5.3+'s theme color, or else a see-through grey, to suit light and dark pages */
+  background-color: var(--bs-secondary-bg, rgba(128, 128, 128, .25));
+}
+
+.ev-root .ev-files th {
+  padding: .5em .25em;
+  text-align: left;
+}
+
+.ev-root .ev-files td {
+  padding: .3em .25em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ----- The tree: indentation, expanders and icons (see tree.js) ----- */
+
+/* tree.js sets --ev-depth on each row: 0 for the top level, 1 inside a folder, and so on */
+.ev-root .indenter {
+  display: inline-block;
+  box-sizing: content-box;
+  width: 1.2em;
+  padding-left: calc(var(--ev-depth) * 1.2em);
+}
+
+.ev-root .indenter a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A triangle, made of borders: pointing right, or down when the folder is open */
+.ev-root .indenter a::before {
+  content: "";
+  display: inline-block;
+  margin-left: .3em;
+  border: .3em solid transparent;
+  border-left: .45em solid;
+  border-right-width: 0;
+  opacity: .6;
+}
+
+.ev-root .expanded .indenter a::before {
+  margin-left: .2em;
+  border: .3em solid transparent;
+  border-top: .45em solid;
+  border-bottom-width: 0;
+}
+
+.ev-root .file,
+.ev-root .folder {
+  position: relative; /* for the icon */
+  padding: .2em 0 .2em 1.5em;
+}
+
+/* The icons are masks, so they take the color of the text they're next to */
+.ev-root .file::before,
+.ev-root .folder::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(50% - .55em);
+  width: 1.1em;
+  height: 1.1em;
+  background-color: currentColor;
+}
+
+/*! The file-earmark and folder-fill icons are from Bootstrap Icons 1.13.2, https://icons.getbootstrap.com
+   Copyright (c) 2019-2024 The Bootstrap Authors, MIT License:
+   https://github.com/twbs/icons/blob/v1.13.2/LICENSE */
+.ev-root .file::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z'/%3E%3C/svg%3E");
+}
+
+.ev-root .folder::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.828 3h3.982a2 2 0 0 1 1.992 2.181l-.637 7A2 2 0 0 1 13.174 14H2.825a2 2 0 0 1-1.991-1.819l-.637-7a2 2 0 0 1 .342-1.31L.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3m-8.322.12q.322-.119.684-.12h5.396l-.707-.707A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981z'/%3E%3C/svg%3E");
+}
+
+/* ----- Footer, with the number of files selected and the buttons ----- */
+
+.ev-root .ev-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+}
+
+/* ----- Loading ----- */
+
+.ev-root .loading {
+  pointer-events: none;
+  opacity: .2;
+}
+
+.ev-root .loading-progress {
+  position: absolute;
+  top: 8em;
+  left: 4em;
+}
+
+.ev-root .loading-progress.hidden {
+  display: none;
+}
+
+/* Massively large text instead of something more artistic */
+.ev-root .loading-text {
+  font-size: 4em;
+}
+
+/* ----- Text for screen readers only ----- */
+
+.ev-root .ev-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/*
+ * ----- Only in a Bootstrap modal -----
+ *
+ * There, .ev-root is also Bootstrap's .modal-content, and .ev-body its .modal-body.
+ */
+
+.ev-root.modal-content .ev-files {
+  height: calc(90vh - 150px); /* most of the window */
+}
+
+.ev-root .modal-body {
+  padding: 0;
+}
+
+/* Bootstrap 3's clearfix, which would take up space in our flex footer */
+.ev-root .modal-footer::before,
+.ev-root .modal-footer::after {
+  content: none;
+}

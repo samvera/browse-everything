@@ -5,8 +5,8 @@
 // classes, which the CSS styles:
 //   - table.treetable
 //   - each row: tr.branch (a folder) or tr.leaf (a file); and tr.expanded or tr.collapsed
-//   - in each row's first cell, a span.indenter, indented by the row's depth, holding an
-//     <a> expander for folders
+//   - in each row: --ev-depth, a CSS custom property, how many folders deep it is
+//   - in each row's first cell, a span.indenter, holding an <a> expander for folders
 //
 // It builds the tree from these row attributes, which the server renders:
 //   data-tt-id         the row's id (its contents URL)
@@ -23,8 +23,6 @@
 
   const BrowseEverything = window.BrowseEverything = window.BrowseEverything || {};
   if (BrowseEverything.Tree) { return; } // already loaded
-
-  const INDENT_PX = 19;
 
   class Tree {
     constructor(table, onExpand) {
@@ -114,10 +112,10 @@
 
         let depth = 0;
         for (let ancestor = parent; ancestor; ancestor = ancestor.parent) { depth++; }
+        row.style.setProperty('--ev-depth', depth); // browse_everything.css indents the row by this
 
         const indenter = document.createElement('span');
         indenter.className = 'indenter';
-        indenter.style.paddingLeft = `${depth * INDENT_PX}px`;
         row.querySelector('td').prepend(indenter);
 
         if (this.isBranch(node)) {

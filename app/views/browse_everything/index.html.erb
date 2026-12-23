@@ -1,9 +1,12 @@
-<%# The file browser, as shown in any container. When it's in a modal, browse_everything.js puts
-    it in Bootstrap's .modal-dialog, and adds Bootstrap's modal-* classes to the ev-* ones here. %>
+<%# The file browser, as shown in any container. When it's in a modal, browse_everything/modal.js puts
+    it in Bootstrap's .modal-dialog, and adds Bootstrap's modal-* classes to the ev-* ones here.
+
+    browse-everything's views have Bootstrap's classes for versions 3, 4 and 5 side by side, next to
+    our own ev-* ones, for browse_everything.css and for apps without Bootstrap to style. For example,
+    sr-only is Bootstrap 3 and 4's, visually-hidden is Bootstrap 5's, and ev-visually-hidden is ours. %>
 <div class="ev-root">
   <div class="ev-header">
-    <%# sr-only is bootstrap 3/4, visually-hidden is bootstrap 5 %>
-    <h4 class="sr-only visually-hidden" id="beModalLabel">Select a provider in the list to browse your files.</h4>
+    <h4 class="ev-visually-hidden sr-only visually-hidden" id="beModalLabel">Select a provider in the list to browse your files.</h4>
     <div class="ev-providers">
       <%= render :partial => 'providers' %>
     </div>
@@ -12,9 +15,8 @@
     <div class="loading-progress" aria-live="assertive">
       <span class="loading-text">Loading...</span>
     </div>
-    <div class="ev-browser row" aria-live="polite">
-      <%# col-xs-12 is bootstrap3, col-12 is bootstrap4 %>
-      <div class="col-xs-12 col-12 ev-files list">
+    <div class="ev-browser" aria-live="polite">
+      <div class="ev-files list">
         <% if provider.present? %>
           <% if provider.authorized? %>
             <% begin %>
@@ -31,11 +33,11 @@
     </div>
   </div>
   <div class="ev-footer">
-    <span class="pull-left ev-status">0 files selected</span>
+    <span class="ev-status">0 files selected</span>
     <%= form_tag '#', :class => "ev-submit-form form-horizontal", :data => { :resolver => browse_everything_engine.resolver_path } do %>
       <input type="hidden" name="context" value=""/>
-      <button class="ev-cancel btn btn-danger"><%= t('browse_everything.modal_form.cancel')%></button>
-      <button class="ev-submit btn btn-primary"><%= t('browse_everything.modal_form.submit')%></button>
+      <button class="ev-cancel ev-button ev-button--danger btn btn-danger"><%= t('browse_everything.modal_form.cancel')%></button>
+      <button class="ev-submit ev-button ev-button--primary btn btn-primary"><%= t('browse_everything.modal_form.submit')%></button>
     <% end %>
   </div>
 </div>

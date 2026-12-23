@@ -4,4 +4,11 @@
 
 //= require jquery3
 //= require bootstrap
-//= require browse_everything
+//= require browse_everything/modal
+
+// The app's own callbacks for the button on the modal page
+document.addEventListener('turbo:load', function() {
+  $('#browse-btn').browseEverything()
+    .done(function(data) { $('#status').html(data.length.toString() + " items selected") })
+    .cancel(function()   { window.alert('Canceled!') });
+});

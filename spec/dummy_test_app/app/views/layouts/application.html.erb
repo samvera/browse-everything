@@ -4,7 +4,7 @@
     <title>Dummy (<%= params[:js_stack] %>)</title>
     <%= csrf_meta_tags %>
 
-    <%= stylesheet_link_tag 'application', media: 'all' %>
+    <%= stylesheet_link_tag(params[:js_stack] == 'plain' ? 'plain_application' : 'loads_bootstrap_application') %>
     <%# turbolinks_application.js, turbo_application.js or plain_application.js %>
     <%= javascript_include_tag "#{params[:js_stack]}_application" %>
     <% if params[:js_stack] == 'turbo' %>

@@ -1,0 +1,9 @@
+<h1>A modal button, without browse_everything/modal.js</h1>
+
+<script>
+  // For the spec to check. browse-everything logs its error later, when the page has loaded.
+  var consoleErrors = [];
+  console.error = function(message) { consoleErrors.push(message); };
+</script>
+
+<%= render 'modal_button_form' %>

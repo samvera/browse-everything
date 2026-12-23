@@ -1,0 +1,5 @@
+// For the dummy app's Turbo and Turbolinks pages, which use Bootstrap 5. This is a Sass file because
+// the bootstrap gem only has Sass files; browse-everything's own CSS doesn't need Sass.
+
+@import "bootstrap";
+@import "browse_everything";

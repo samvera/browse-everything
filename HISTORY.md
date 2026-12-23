@@ -11,14 +11,28 @@
     - HTML is now fetched with HTML5 `fetch` instead of jQuery, so `$.ajaxSetup` and jQuery's global
       ajax events don't apply, and a `<script>` in an overridden view doesn't run.
     - Apps that used only the browse-everything API, with no customization, may work without changes,
-      other than loading Bootstrap's JavaScript themselves.
+      other than to the JavaScript files they load, below.
+  - **Breaking:** Apps that use the modal must require `browse_everything/modal` instead of
+    `browse_everything`.
   - **Breaking:** Bootstrap's JavaScript is no longer loaded for you. Load it before
-    `browse_everything`, along with jQuery for Bootstrap 3 or 4.
+    `browse_everything/modal`, along with jQuery for Bootstrap 3 or 4.
   - **Breaking:** JS now uses ES2017 syntax.
 
 - Added: browse-everything can be shown inline in the page, in any element, with no modal, jQuery or
   Bootstrap JavaScript. Use `BrowseEverything.mount(container, options)` or the
   `data-browse-everything-inline` attribute. See the README.
+
+- Added: CSS rewrite. the CSS supports Bootstrap 5, and apps without Bootstrap. All of browse-everything's CSS is now plain CSS, not Sass, so your app doesn't need Sass to use it. Table widths are handled by CSS now, not Javascript.
+
+- **Breaking:** load the CSS file `browse_everything` in place of
+  `browse_everything/browse_everything_bootstrap3` or `browse_everything/browse_everything_bootstrap4`.
+
+- Added: `bootstrap` and `jQuery` options for `BrowseEverything.bootstrapModal` and
+  `$(button).browseEverything`, for when browse-everything can't find your app's Bootstrap or
+  misidentifies its version.
+
+- **Breaking:** options passed to `$(button).browseEverything(options)` are now merged over the button's
+  data attributes. Before, passing any options meant the data attributes were ignored.
 
 - **Breaking:** the markup of the `index` view (`browse_everything/index.html.erb`) changed. The modal
   wrapper (`.modal-dialog` and `.modal-content`) moved into the JavaScript, and the view is now a
