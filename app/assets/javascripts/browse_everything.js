@@ -250,11 +250,11 @@
 
         const indenter = document.createElement('span');
         indenter.className = 'indenter';
+        indenter.setAttribute('aria-hidden', 'true');
         row.querySelector('td').prepend(indenter);
 
         if (this.isBranch(node)) {
-          node.expander = document.createElement('a');
-          node.expander.href = '#';
+          node.expander = document.createElement('a'); // no href, so the keyboard skips it
           node.expander.title = 'Expand';
           node.expander.innerHTML = '&nbsp;';
           indenter.append(node.expander);

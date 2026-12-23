@@ -288,6 +288,10 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       JS
       expect(page).to have_select('Source:', count: 2)
     end
+
+    it 'has one keyboard-focusable link for each folder' do
+      expect(find(row_selector('dir_1'))).to have_css('a[href]', count: 1)
+    end
   end
 
   describe 'data-browse-everything-inline' do

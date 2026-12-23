@@ -112,6 +112,7 @@
   display: block;
   color: inherit;
   text-decoration: none;
+  cursor: pointer;
 }
 
 /* A triangle, made of borders: pointing right, or down when the folder is open */
