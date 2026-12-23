@@ -55,7 +55,7 @@
 }
 
 /* Name has no width, so it takes the space the others leave */
-.ev-root .ev-files th:nth-child(2) { width: 4.5em; } /* Select All? */
+.ev-root .ev-files th:nth-child(2) { width: 6em; } /* Select All? */
 .ev-root .ev-files th:nth-child(3) { width: 6.5em; } /* Size */
 .ev-root .ev-files th:nth-child(4) { width: 11em; } /* Kind */
 .ev-root .ev-files th:nth-child(5) { width: 9em; } /* Modified */
