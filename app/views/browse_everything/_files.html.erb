@@ -30,10 +30,11 @@
         <td role="gridcell" title="<%= file.name %>" class="<%=file.container? ? 'ev-container' : 'ev-file'%> ev-file-name">
           <% if disabled %>
             <span title="<%= t('browse_everything.size_disabled', max_size: max_human_size) %>"
-                  class="<%=file.container? ? 'folder' : 'file'%>" aria-hidden="true">
+                  class="<%=file.container? ? 'folder' : 'file'%>">
               <%= file.name %>
             </span>
-            <span class="ev-visually-hidden sr-only visually-hidden"><%= file.container? ? ', folder' : ', file' %> </span>
+            <span class="ev-visually-hidden sr-only visually-hidden"><%= file.container? ? ', folder' : ', file' %>.
+              <%= t('browse_everything.size_disabled', max_size: max_human_size) %></span>
           <% else %>
             <%= link_to browse_everything_engine.contents_path(provider_name, file.id), class: 'ev-link' do %>
               <span class="<%=file.container? ? 'folder' : 'file'%>">
