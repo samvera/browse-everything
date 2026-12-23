@@ -289,8 +289,17 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       expect(page).to have_select('Source:', count: 2)
     end
 
-    it 'has one keyboard-focusable link for each folder' do
-      expect(find(row_selector('dir_1'))).to have_css('a[href]', count: 1)
+    it 'says whether a folder is open, on its one keyboard-focusable link' do
+      folder = find(row_selector('dir_1'))
+      expect(folder).to have_css('a[href]', count: 1)
+      expect(folder).to have_css('a.ev-link[aria-expanded="false"]')
+
+      folder.find('a.ev-link').send_keys(:enter)
+      expect(folder).to have_css('a.ev-link[aria-expanded="true"]:focus')
+      wait_until_be_loaded
+
+      folder.find('a.ev-link').send_keys(:enter)
+      expect(folder).to have_css('a.ev-link[aria-expanded="false"]:focus')
     end
   end
 

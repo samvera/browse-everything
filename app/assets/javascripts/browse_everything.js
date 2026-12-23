@@ -202,16 +202,24 @@
 
     expand(node) {
       if (!node || this.isExpanded(node)) { return; }
-      node.row.classList.replace('collapsed', 'expanded');
-      if (node.expander) { node.expander.title = 'Collapse'; }
+      this.setExpanded(node, true);
       this.onExpand(node);
     }
 
     collapse(node) {
       if (!node || !this.isExpanded(node)) { return; }
-      node.row.classList.replace('expanded', 'collapsed');
-      if (node.expander) { node.expander.title = 'Expand'; }
+      this.setExpanded(node, false);
       this.removeChildren(node);
+    }
+
+    setExpanded(node, expanded) {
+      node.row.classList.toggle('expanded', expanded);
+      node.row.classList.toggle('collapsed', !expanded);
+      if (node.expander) { // a folder
+        node.expander.title = expanded ? 'Collapse' : 'Expand';
+        const link = node.row.querySelector('a.ev-link');
+        if (link) { link.setAttribute('aria-expanded', expanded); } // an overridden view may not have it
+      }
     }
 
     // All of node's loaded descendants, depth first, in table order
@@ -255,14 +263,13 @@
 
         if (this.isBranch(node)) {
           node.expander = document.createElement('a'); // no href, so the keyboard skips it
-          node.expander.title = 'Expand';
           node.expander.innerHTML = '&nbsp;';
           indenter.append(node.expander);
           row.classList.add('branch');
         } else {
           row.classList.add('leaf');
         }
-        row.classList.add('collapsed');
+        this.setExpanded(node, false);
       }
     }
   }

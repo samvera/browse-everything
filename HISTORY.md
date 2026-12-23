@@ -44,7 +44,8 @@
   view, update your copy.
 
 - Accessibility improvements, in the modal and inline:
-  - Files, folders, checkboxes and the provider menu have names that screen readers can read.
+  - Files, folders, checkboxes and the provider menu have names that screen readers can read, and
+    folders say whether they're open.
   - **Breaking:** the markup of the `_files` and `_providers` views changed. If your app
     overrides them, update your copies. The provider menu's id is no longer `provider-select`, but
     different each time: find it by its label, "Source:", or its class, `ev-select`.
