@@ -1,41 +1,41 @@
-<div class="modal-dialog modal-lg">
-  <div class="modal-content">
-    <div class="modal-header">
-      <%# sr-only is bootstrap 3/4, visually-hidden is bootstrap 5 %>
-      <h4 class="sr-only visually-hidden" id="beModalLabel">Select a provider in the list to browse your files.</h4>
-      <div class="ev-providers">
-        <%= render :partial => 'providers' %>
-      </div>
+<%# The file browser, as shown in any container. When it's in a modal, browse_everything.js puts
+    it in Bootstrap's .modal-dialog, and adds Bootstrap's modal-* classes to the ev-* ones here. %>
+<div class="ev-root">
+  <div class="ev-header">
+    <%# sr-only is bootstrap 3/4, visually-hidden is bootstrap 5 %>
+    <h4 class="sr-only visually-hidden" id="beModalLabel">Select a provider in the list to browse your files.</h4>
+    <div class="ev-providers">
+      <%= render :partial => 'providers' %>
     </div>
-    <div class="modal-body ev-body" tabindex="-1">
-      <div class="loading-progress" aria-live="assertive">
-        <span class="loading-text">Loading...</span>
-      </div>
-      <div class="ev-browser row" aria-live="polite">
-        <%# col-xs-12 is bootstrap3, col-12 is bootstrap4 %>
-        <div class="col-xs-12 col-12 ev-files list">
-          <% if provider.present? %>
-            <% if provider.authorized? %>
-              <% begin %>
-                <%= render :partial => 'files' %>
-              <% rescue StandardError %>
-                <% reset_provider_session! %>
-                <%= render :partial => 'auth' %>
-              <% end %>
-            <% else %>
+  </div>
+  <div class="ev-body" tabindex="-1">
+    <div class="loading-progress" aria-live="assertive">
+      <span class="loading-text">Loading...</span>
+    </div>
+    <div class="ev-browser row" aria-live="polite">
+      <%# col-xs-12 is bootstrap3, col-12 is bootstrap4 %>
+      <div class="col-xs-12 col-12 ev-files list">
+        <% if provider.present? %>
+          <% if provider.authorized? %>
+            <% begin %>
+              <%= render :partial => 'files' %>
+            <% rescue StandardError %>
+              <% reset_provider_session! %>
               <%= render :partial => 'auth' %>
             <% end %>
+          <% else %>
+            <%= render :partial => 'auth' %>
           <% end %>
-        </div>
+        <% end %>
       </div>
     </div>
-    <div class="modal-footer">
-      <span class="pull-left ev-status">0 files selected</span>
-      <%= form_tag '#', :class => "ev-submit-form form-horizontal", :data => { :resolver => browse_everything_engine.resolver_path } do %>
-        <input type="hidden" name="context" value=""/>
-        <button class="ev-cancel btn btn-danger"><%= t('browse_everything.modal_form.cancel')%></button>
-        <button class="ev-submit btn btn-primary"><%= t('browse_everything.modal_form.submit')%></button>
-      <% end %>
-    </div>
+  </div>
+  <div class="ev-footer">
+    <span class="pull-left ev-status">0 files selected</span>
+    <%= form_tag '#', :class => "ev-submit-form form-horizontal", :data => { :resolver => browse_everything_engine.resolver_path } do %>
+      <input type="hidden" name="context" value=""/>
+      <button class="ev-cancel btn btn-danger"><%= t('browse_everything.modal_form.cancel')%></button>
+      <button class="ev-submit btn btn-primary"><%= t('browse_everything.modal_form.submit')%></button>
+    <% end %>
   </div>
 </div>

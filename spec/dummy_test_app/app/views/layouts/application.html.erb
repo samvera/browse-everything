@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Dummy</title>
+    <title>Dummy (<%= params[:js_stack] %>)</title>
     <%= csrf_meta_tags %>
 
-    <%= stylesheet_link_tag    'application', media: 'all' %>
-    <%= javascript_include_tag 'application' %>
+    <%= stylesheet_link_tag 'application', media: 'all' %>
+    <%# turbolinks_application.js, turbo_application.js or plain_application.js %>
+    <%= javascript_include_tag "#{params[:js_stack]}_application" %>
+    <% if params[:js_stack] == 'turbo' %>
+      <%# turbo-rails ships Turbo as an ES module, so it can't be //= required into a manifest %>
+      <script type="module" src="<%= asset_path('turbo.min.js') %>"></script>
+    <% end %>
   </head>
 
   <body>

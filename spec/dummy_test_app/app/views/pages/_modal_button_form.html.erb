@@ -1,4 +1,4 @@
-<%# Shared by file_handler/main (Turbolinks) and turbo/main (Turbo), so specs run against identical markup %>
+<%# The app's form, with a button that opens the modal. The selected files are added to the form. %>
 <%= form_tag('/file', id: 'main_form', method: 'post') do %>
   <%= button_tag("Browse", type: 'button', class: 'btn btn-large btn-success', id: "browse-btn",
     'data-toggle' => 'browse-everything', 'data-route' => browse_everything_engine.root_path,

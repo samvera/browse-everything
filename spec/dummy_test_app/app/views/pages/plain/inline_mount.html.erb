@@ -1,0 +1,17 @@
+<h1>Inline, with BrowseEverything.mount()</h1>
+
+<div id="browser"></div>
+
+<%= render 'target_form' %>
+
+<script>
+  var statusEl = document.getElementById('status');
+  var inlineBrowser = BrowseEverything.mount('#browser', {
+    route: '<%= browse_everything_engine.root_path %>',
+    target: '#main_form'
+  })
+    .show(function()     { statusEl.textContent = 'Shown'; })
+    .done(function(data) { statusEl.textContent = data.length + ' items selected'; })
+    .cancel(function()   { statusEl.textContent = 'Canceled'; })
+    .fail(function(status, error) { statusEl.textContent = 'Failed: ' + status + ' ' + error; });
+</script>

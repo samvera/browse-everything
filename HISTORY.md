@@ -4,13 +4,26 @@
   jquery.treetable plugin. It works with Bootstrap 3, 4 or 5; Bootstrap 5 needs no jQuery
   (use `BrowseEverything.bootstrapModal(button, options)` in place of
   `$(button).browseEverything(options)`).
+  - **Breaking:** The front end JS and CSS is all new, so expect to redo anything in your app that
+    customizes or builds on its internals.
+    - JS and CSS files to require may have changed.
+    - Overridden views may have changed.
+    - HTML is now fetched with HTML5 `fetch` instead of jQuery, so `$.ajaxSetup` and jQuery's global
+      ajax events don't apply, and a `<script>` in an overridden view doesn't run.
+    - Apps that used only the browse-everything API, with no customization, may work without changes,
+      other than loading Bootstrap's JavaScript themselves.
   - **Breaking:** Bootstrap's JavaScript is no longer loaded for you. Load it before
     `browse_everything`, along with jQuery for Bootstrap 3 or 4.
-  - **Breaking:** jquery.treetable's JavaScript and `treetable.webpack.js` are gone (its CSS
-    remains).
-  - **Breaking:** requests use `fetch`, so `$.ajaxSetup` and jQuery's global ajax events don't
-    apply.
   - **Breaking:** JS now uses ES2017 syntax.
+
+- Added: browse-everything can be shown inline in the page, in any element, with no modal, jQuery or
+  Bootstrap JavaScript. Use `BrowseEverything.mount(container, options)` or the
+  `data-browse-everything-inline` attribute. See the README.
+
+- **Breaking:** the markup of the `index` view (`browse_everything/index.html.erb`) changed. The modal
+  wrapper (`.modal-dialog` and `.modal-content`) moved into the JavaScript, and the view is now a
+  `.ev-root` element holding `.ev-header`, `.ev-body` and `.ev-footer`. If your app overrides this
+  view, update your copy.
 
 - Drop support for Rails older than 7.2.0.
 
@@ -25,6 +38,9 @@
 
 - Calling `.browseEverything()` more than once for the same element now cleanly replaces first
   init with second, instead of installing double click handlers.
+
+- Fix: selecting files more than once before submitting the `target` form now keeps all of them, not
+  just the last selection.
 
 - Fix: the engine's asset precompile declarations could be lost depending on gem load order
   (sprockets-rails resets the precompile list when it loads), making the OAuth callback page
