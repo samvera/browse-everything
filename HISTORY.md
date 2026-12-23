@@ -44,8 +44,10 @@
   view, update your copy.
 
 - Accessibility improvements, in the modal and inline:
-  - Files, folders and checkboxes have names that screen readers can read.
-  - **Breaking:** the markup of the `_files` view changed. If your app overrides it, update your copy.
+  - Files, folders, checkboxes and the provider menu have names that screen readers can read.
+  - **Breaking:** the markup of the `_files` and `_providers` views changed. If your app
+    overrides them, update your copies. The provider menu's id is no longer `provider-select`, but
+    different each time: find it by its label, "Source:", or its class, `ev-select`.
 
 - Drop support for Rails older than 7.2.0.
 

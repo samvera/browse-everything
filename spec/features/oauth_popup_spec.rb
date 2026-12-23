@@ -60,7 +60,7 @@ describe 'Connecting to an OAuth provider in a popup', type: :feature, js: true 
     it 'authorizes in a popup, then shows the provider files' do
       open_be_dialog
 
-      select 'Dropbox', from: 'provider-select'
+      select 'Dropbox', from: 'Source:'
       expect(page).to have_button('Connect to Dropbox')
       wait_until_be_loaded
 

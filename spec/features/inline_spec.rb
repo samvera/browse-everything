@@ -280,6 +280,14 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       expect(accessible_name(folder.find('a.ev-link'))).to eq('dir_1 , folder')
       expect(accessible_name(folder.find('input'))).to eq('Select all files in dir_1')
     end
+
+    it 'names each provider menu when the page has several file browsers' do
+      execute_script(<<~JS)
+        document.body.insertAdjacentHTML('beforeend', '<div id="browser_2"></div>');
+        BrowseEverything.mount('#browser_2', { route: '/browse' });
+      JS
+      expect(page).to have_select('Source:', count: 2)
+    end
   end
 
   describe 'data-browse-everything-inline' do
