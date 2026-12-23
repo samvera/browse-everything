@@ -307,6 +307,14 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       find(row_selector('file_1.pdf')).check
       expect(page).to have_css('.ev-status[role="status"]', text: '1 file selected')
     end
+
+    it 'announces an error loading the file list' do
+      allow_any_instance_of(BrowseEverythingController).to receive(:show) do |controller|
+        controller.render plain: 'Something went wrong', status: :internal_server_error
+      end
+      execute_script('BrowseEverything.refresh()')
+      expect(page).to have_css('.ev-files [role="alert"]', text: 'Something went wrong')
+    end
   end
 
   describe 'data-browse-everything-inline' do

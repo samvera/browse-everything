@@ -428,11 +428,9 @@
         if (!(error instanceof RequestError)) { throw error; }
         const files = this.find('.ev-files');
         if (!files) { return; }
-        if (error.responseText.includes('Refresh token has expired')) {
-          files.textContent = 'Your session has expired. Please clear your cookies.';
-        } else {
-          files.innerHTML = error.responseText;
-        }
+        const message = error.responseText.includes('Refresh token has expired') ?
+          'Your session has expired. Please clear your cookies.' : error.responseText;
+        files.innerHTML = `<div role="alert">${message}</div>`; // an alert, so screen readers read it out
       } finally {
         this.setLoadingIndicator(false);
       }
