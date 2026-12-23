@@ -48,10 +48,13 @@
     folders say whether they're open.
   - Screen readers are told when files are loading, when loading finishes or fails, and how many files
     are selected, instead of having the whole file list read out.
-  - Choosing a provider leaves keyboard focus in the provider menu.
+  - Choosing a provider leaves keyboard focus in the provider menu. Closing the modal with Escape
+    returns focus to the button that opened it.
   - **Breaking:** the markup of the `index`, `_files` and `_providers` views changed. If your app
     overrides them, update your copies. The provider menu's id is no longer `provider-select`, but
     different each time: find it by its label, "Source:", or its class, `ev-select`.
+
+- Closing the modal with Escape now runs the `cancel` callbacks, as the Cancel button does.
 
 - Fix: if you choose another provider while one is still loading, the first one's files no longer
   replace the second's when they arrive.

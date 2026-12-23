@@ -117,6 +117,13 @@ describe 'Choosing files', type: :feature, js: true do
       expect(page).to have_css('#file-list:focus')
     end
 
+    it 'cancels with Escape, giving focus back to the button that opened it' do
+      open_be_dialog
+      accept_alert('Canceled!') { page.active_element.send_keys(:escape) }
+      expect(page).not_to have_css('#browse-everything', visible: true)
+      expect(page).to have_css('#browse-btn:focus')
+    end
+
     it 'calls the show callback once the modal markup is complete' do
       expect(page).to have_button('Browse') # wait for the page before running a script in it
       execute_script(<<~JS)
