@@ -82,7 +82,8 @@
 }
 
 .ev-root .ev-files thead {
-  background-color: rgba(128, 128, 128, .25); /* see-through, to suit light and dark pages */
+  /* Bootstrap 5.3+'s theme color, or else a see-through grey, to suit light and dark pages */
+  background-color: var(--bs-secondary-bg, rgba(128, 128, 128, .25));
 }
 
 .ev-root .ev-files th {
