@@ -332,6 +332,13 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       expect(page).to have_css('.ev-status', text: '0 files selected')
       expect(page).to have_css("#{row_selector('dir_1')}.collapsed")
     end
+
+    it 'keeps focus on the submit button after submitting' do
+      find(row_selector('file_1.pdf')).check
+      find('button.ev-submit').send_keys(:enter)
+      expect(page).to have_css('#status', text: '1 items selected')
+      expect(page).to have_css('button.ev-submit:focus')
+    end
   end
 
   describe 'data-browse-everything-inline' do

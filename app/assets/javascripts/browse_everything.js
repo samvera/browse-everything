@@ -558,6 +558,7 @@
       const body = new URLSearchParams(new FormData(form));
       for (const location of this.selected) { body.append('selected_files[]', location); }
 
+      const hadFocus = button === document.activeElement;
       this.setLoadingIndicator(true);
       try {
         const text = await request(form.getAttribute('data-resolver'), {
@@ -579,6 +580,8 @@
         this.runCallbacks('fail', error.status, error.error, error.responseText);
       } finally {
         this.setLoadingIndicator(false);
+        // Disabling the button while loading made it lose focus
+        if (hadFocus && document.activeElement === document.body) { button.focus(); }
         if (this.onClose) { this.onClose(); }
       }
     }
