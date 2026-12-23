@@ -5,6 +5,9 @@
 # and data-target="#main_form"; its done() callback writes "N items selected" to #status,
 # and its cancel() callback shows a "Canceled!" alert.
 #
+# Pages load, and set up their buttons, differently with Turbo and Turbolinks, so the basics are
+# checked each way. The rest works the same however the page loaded, so it's checked once.
+#
 # The file_system provider is pointed at spec/fixtures/file_system:
 #
 #     dir_1/
@@ -15,8 +18,6 @@
 #       file_4.docx
 #     file 1.pdf
 #     file_1.pdf
-#
-# Nothing here depends on jQuery, so these specs can check a non-jQuery front end too.
 describe 'Choosing files', type: :feature, js: true do
   let(:fixture_root) { File.expand_path('../fixtures/file_system', __dir__) }
 
@@ -39,16 +40,6 @@ describe 'Choosing files', type: :feature, js: true do
   end
 
   shared_examples 'choosing files' do
-    it 'lists the provider top-level files and folders' do
-      open_be_dialog
-
-      expect(page).to have_css(row_selector('dir_1'))
-      expect(page).to have_css(row_selector('dir_2'))
-      expect(page).to have_css(row_selector('file 1.pdf'))
-      expect(page).to have_css(row_selector('file_1.pdf'))
-      expect(page).to have_css('.ev-status', text: '0 files selected')
-    end
-
     it 'selects a file and submits it to the done callback and the target form' do
       open_be_dialog
 
@@ -69,6 +60,37 @@ describe 'Choosing files', type: :feature, js: true do
         'selected_files[0][file_name]' => 'file_1.pdf',
         'selected_files[0][file_size]' => File.size(file_path).to_s
       )
+    end
+
+    it 'cancels, firing the cancel callback and clearing the selection' do
+      open_be_dialog
+      find(row_selector('file_1.pdf')).check
+      expect(page).to have_css('.ev-status', text: '1 file selected')
+
+      accept_alert('Canceled!') { find('button.ev-cancel').click }
+
+      expect(page).not_to have_css('#browse-everything', visible: true)
+      expect(page).not_to have_css('#main_form input[name^="selected_files"]', visible: false)
+
+      open_be_dialog
+      expect(page).to have_css('.ev-status', text: '0 files selected')
+      expect(find(row_selector('file_1.pdf'))).to have_unchecked_field
+    end
+  end
+
+  context 'with Turbo, on a first page load' do
+    before { visit '/turbo/modal' }
+
+    it_behaves_like 'choosing files'
+
+    it 'lists the provider top-level files and folders' do
+      open_be_dialog
+
+      expect(page).to have_css(row_selector('dir_1'))
+      expect(page).to have_css(row_selector('dir_2'))
+      expect(page).to have_css(row_selector('file 1.pdf'))
+      expect(page).to have_css(row_selector('file_1.pdf'))
+      expect(page).to have_css('.ev-status', text: '0 files selected')
     end
 
     it 'adds to the files already in the target form when opened and submitted again' do
@@ -145,39 +167,6 @@ describe 'Choosing files', type: :feature, js: true do
       file_names = target_hidden_fields.select { |name, _| name.end_with?('[file_name]') }.values
       expect(file_names).to contain_exactly('file_2.txt', 'file_3.m4v')
     end
-
-    it 'cancels, firing the cancel callback and clearing the selection' do
-      open_be_dialog
-      find(row_selector('file_1.pdf')).check
-      expect(page).to have_css('.ev-status', text: '1 file selected')
-
-      accept_alert('Canceled!') { find('button.ev-cancel').click }
-
-      expect(page).not_to have_css('#browse-everything', visible: true)
-      expect(target_hidden_fields).to be_empty
-
-      open_be_dialog
-      expect(page).to have_css('.ev-status', text: '0 files selected')
-      expect(find(row_selector('file_1.pdf'))).to have_unchecked_field
-    end
-  end
-
-  context 'with Turbolinks' do
-    before do
-      visit '/'
-      click_link('Enter Test App (Turbolinks)')
-    end
-
-    it_behaves_like 'choosing files'
-  end
-
-  context 'without Turbolinks' do
-    before do
-      visit '/'
-      click_link('Enter Test App (No Turbolinks)')
-    end
-
-    it_behaves_like 'choosing files'
   end
 
   context 'with Turbo Drive navigation' do
@@ -189,8 +178,17 @@ describe 'Choosing files', type: :feature, js: true do
     it_behaves_like 'choosing files'
   end
 
-  context 'with Turbo, on a first page load' do
-    before { visit '/turbo/modal' }
+  context 'with Turbolinks, on a first page load' do
+    before { visit '/turbolinks/modal' }
+
+    it_behaves_like 'choosing files'
+  end
+
+  context 'with Turbolinks navigation' do
+    before do
+      visit '/'
+      click_link('Enter Test App (Turbolinks)')
+    end
 
     it_behaves_like 'choosing files'
   end

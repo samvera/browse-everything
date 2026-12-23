@@ -156,7 +156,7 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       expect(page).to have_css('.ev-status', text: '0 files selected')
       expect(find(row_selector('dir_2'))).to have_unchecked_field
       expect(find(row_selector('dir_2/file_4.docx'))).to have_unchecked_field
-      expect(target_hidden_fields).to be_empty
+      expect(page).not_to have_css('#main_form input[name^="selected_files"]', visible: false)
     end
 
     it 'calls the fail callback and keeps the selection when submitting fails' do
@@ -277,7 +277,7 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       find(row_selector('file_1.pdf')).check
       find('button.ev-submit').click
       expect(page).to have_css('#status', text: 'Done')
-      expect(target_hidden_fields).to be_empty
+      expect(page).not_to have_css('#main_form input[name^="selected_files"]', visible: false)
     end
 
     it 'gives access to its callbacks through mount(), without mounting it again' do

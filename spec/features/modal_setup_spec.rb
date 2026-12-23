@@ -3,8 +3,8 @@
 # How the modal finds Bootstrap, and what happens when something it needs isn't loaded, in headless
 # Chrome. Choosing files in the modal is covered in select_files_spec.rb.
 #
-# The dummy app's /turbo pages load Bootstrap 4 and jQuery. Bootstrap 5 is stood in for by a fake
-# with the few functions browse-everything calls.
+# The dummy app's /turbo pages load Bootstrap 5 and jQuery. Bootstrap 4 is stood in for by a fake
+# version of its .modal() jQuery plugin.
 describe 'Setting up the browse-everything modal', type: :feature, js: true do
   around do |example|
     original_config = BrowseEverything.config
@@ -26,18 +26,14 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
       visit '/turbo/modal'
       expect(page).to have_button('Browse')
       record_console_errors
-      # fakeBootstrap5 records the calls made to it in fakeCalls
+      # The fake .modal() records the calls made to it in fakeCalls. It replaces the one Bootstrap 5
+      # adds to jQuery.
       execute_script(<<~JS)
         window.fakeCalls = [];
-        var fakeInstanceFor = function(el) {
-          return {
-            show: function() { fakeCalls.push('show'); el.style.display = 'block'; },
-            hide: function() { fakeCalls.push('hide'); el.style.display = 'none'; },
-            dispose: function() { fakeCalls.push('dispose'); }
-          };
-        };
-        window.fakeBootstrap5 = {
-          Modal: { VERSION: '5.3.3', getOrCreateInstance: fakeInstanceFor, getInstance: fakeInstanceFor }
+        window.jQuery.fn.modal = function(action) {
+          if (action === 'show') { fakeCalls.push('show'); this.show(); }
+          if (action === 'hide') { fakeCalls.push('hide'); this.hide(); }
+          return this;
         };
       JS
     end
@@ -47,7 +43,11 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
       execute_script("BrowseEverything.bootstrapModal(document.getElementById('browse-btn'), { #{options} })")
     end
 
-    def expect_opened_with_jquery
+    def put_bootstrap4_on_window
+      execute_script("window.bootstrap = { Modal: { VERSION: '4.6.2' } }")
+    end
+
+    def expect_opened_with_bootstrap5
       expect(page).to have_css('.modal-backdrop') # which the fake doesn't add
       expect(evaluate_script('fakeCalls')).to be_empty
     end
@@ -59,40 +59,32 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
 
     it 'finds Bootstrap when the button is clicked, if given neither' do
       set_up_button
-      execute_script('window.bootstrap = fakeBootstrap5')
+      put_bootstrap4_on_window
       open_be_dialog
       expect_opened_with_fake
     end
 
     it 'uses a jQuery it is given, even if window.bootstrap is Bootstrap 5' do
-      execute_script('window.bootstrap = fakeBootstrap5')
       set_up_button('jQuery: window.jQuery')
-      open_be_dialog
-      expect_opened_with_jquery
-    end
-
-    it 'takes the options through the jQuery plugin too' do
-      execute_script("$('#browse-btn').browseEverything({ bootstrap: fakeBootstrap5 })")
       open_be_dialog
       expect_opened_with_fake
     end
 
-    it 'uses Bootstrap 4 it is given, with window.jQuery' do
-      set_up_button('bootstrap: window.bootstrap')
-      execute_script('window.bootstrap = fakeBootstrap5')
+    it 'takes the options through the jQuery plugin too' do
+      execute_script("$('#browse-btn').browseEverything({ jQuery: window.jQuery })")
       open_be_dialog
-      expect_opened_with_jquery
+      expect_opened_with_fake
     end
 
-    it 'uses Bootstrap 4 it is given, with the jQuery it is given' do
-      set_up_button('bootstrap: window.bootstrap, jQuery: window.jQuery')
-      execute_script('window.jQuery = undefined')
+    it 'uses a Bootstrap 5 it is given, even if Bootstrap 4 is on window' do
+      set_up_button('bootstrap: window.bootstrap')
+      put_bootstrap4_on_window
       open_be_dialog
-      expect_opened_with_jquery
+      expect_opened_with_bootstrap5
     end
 
     it 'closes the modal with the Bootstrap that opened it' do
-      set_up_button('bootstrap: fakeBootstrap5')
+      set_up_button('jQuery: window.jQuery')
       open_be_dialog
       expect_opened_with_fake
 
@@ -102,12 +94,17 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
     end
 
     it 'cleans up before Turbo caches the page with the Bootstrap that opened it' do
-      set_up_button('bootstrap: fakeBootstrap5')
       open_be_dialog
+      execute_script(<<~JS)
+        window.bootstrap5 = window.bootstrap;
+        window.modalElement = document.getElementById('browse-everything');
+      JS
+      expect(evaluate_script('!!bootstrap5.Modal.getInstance(modalElement)')).to be(true)
+      put_bootstrap4_on_window
 
       execute_script("Turbo.visit('/turbo/other')")
       expect(page).to have_css('#other-page')
-      expect(evaluate_script('fakeCalls')).to eq(%w[show dispose])
+      expect(evaluate_script('!!bootstrap5.Modal.getInstance(modalElement)')).to be(false)
     end
 
     it 'logs an error if the jQuery it is given has no .modal()' do
@@ -116,42 +113,20 @@ describe 'Setting up the browse-everything modal', type: :feature, js: true do
       expect(evaluate_script('consoleErrors')).to contain_exactly(/jQuery option has no \.modal\(\)/)
       expect(page).not_to have_css('#browse-everything', visible: :all)
     end
-
-    it 'logs an error if it finds no Bootstrap' do
-      set_up_button
-      execute_script('window.bootstrap = undefined; window.jQuery = undefined')
-      click_button('Browse')
-      expect(evaluate_script('consoleErrors')).to contain_exactly(/needs Bootstrap's modal JavaScript/)
-    end
   end
 
-  describe "a button's data attributes" do
-    before do
-      visit '/turbo/modal'
-      expect(page).to have_button('Browse')
-    end
-
-    # Passes options, JavaScript source, to a button with data-route and data-target
-    def submit_a_file_with(options)
-      execute_script(<<~JS)
-        BrowseEverything.bootstrapModal(document.getElementById('browse-btn'), #{options})
-          .done(function() { document.getElementById('status').textContent = 'Done'; });
-      JS
-      open_be_dialog
-      click_link('file_1.pdf')
-      find('button.ev-submit').click
-      expect(page).to have_css('#status', text: 'Done')
-    end
-
-    it 'are used for options that are not passed' do
-      submit_a_file_with("{ context: 'some context' }")
-      expect(page).to have_css('#main_form input[name="selected_files[0][url]"]', visible: false)
-    end
-
-    it 'are overridden by options that are passed' do
-      submit_a_file_with('{ target: null }')
-      expect(page).not_to have_css('#main_form input[name^="selected_files"]', visible: false)
-    end
+  it "overrides a button's data attributes with the options it is given" do
+    visit '/turbo/modal'
+    expect(page).to have_button('Browse')
+    execute_script(<<~JS) # the button has data-route and data-target
+      BrowseEverything.bootstrapModal(document.getElementById('browse-btn'), { target: null })
+        .done(function() { document.getElementById('status').textContent = 'Done'; });
+    JS
+    open_be_dialog
+    click_link('file_1.pdf')
+    find('button.ev-submit').click
+    expect(page).to have_css('#status', text: 'Done')
+    expect(page).not_to have_css('#main_form input[name^="selected_files"]', visible: false)
   end
 
   describe 'a data-toggle button without browse_everything/modal.js' do

@@ -6,7 +6,7 @@
 #
 #   turbolinks: Turbolinks, jQuery and Bootstrap
 #   turbo:      Turbo (Hotwire), jQuery and Bootstrap
-#   plain:      only browse-everything
+#   plain:      only browse-everything, with no Bootstrap JavaScript or CSS
 class PagesController < ApplicationController
   def show
     render "pages/#{params[:js_stack]}/#{params[:page]}"

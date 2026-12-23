@@ -33,12 +33,12 @@
                   class="<%=file.container? ? 'folder' : 'file'%>" aria-hidden="true">
               <%= file.name %>
             </span>
-            <span class="sr-only visually-hidden"><%= file.container? ? ', folder' : ', file' %> </span>
+            <span class="ev-visually-hidden sr-only visually-hidden"><%= file.container? ? ', folder' : ', file' %> </span>
           <% else %>
             <%= link_to browse_everything_engine.contents_path(provider_name, file.id), class: 'ev-link' do %>
               <span class="<%=file.container? ? 'folder' : 'file'%>" aria-hidden="true"/>
               <%= file.name %>
-              <span class="sr-only visually-hidden"><%= file.container? ? ', folder' : ', file' %> </span>
+              <span class="ev-visually-hidden sr-only visually-hidden"><%= file.container? ? ', folder' : ', file' %> </span>
             <% end %>
           <% end %>
         </td>
@@ -60,7 +60,7 @@
           <td role="gridcell" class="ev-file-size">Unknown</td>
         <% end %>
 
-        <td role="gridcell" class="ev-file-kind">
+        <td role="gridcell" class="ev-file-kind" title="<%= file.type %>">
           <%= file.type %>
         </td>
 

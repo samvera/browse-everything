@@ -48,7 +48,9 @@ describe 'Using browse-everything with Turbo', type: :feature, js: true do
 
   it 'opens the browser from a button loaded by a Turbo Frame' do
     visit '/turbo/frame'
-    within('turbo-frame#browse_frame') { expect(page).to have_button('Browse') }
+    # The button shows a moment before turbo:frame-load, when it's set up, and until then clicks do
+    # nothing. The frame's inline browser is set up on the same event, so wait for that.
+    expect(page).to have_css('turbo-frame#browse_frame #browser table#file-list.treetable')
 
     open_be_dialog
     expect(page).to have_css('#browse-everything', visible: true)

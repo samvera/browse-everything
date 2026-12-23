@@ -22,6 +22,11 @@
   Bootstrap JavaScript. Use `BrowseEverything.mount(container, options)` or the
   `data-browse-everything-inline` attribute. See the README.
 
+- Added: CSS rewrite. the CSS supports Bootstrap 5, and apps without Bootstrap. All of browse-everything's CSS is now plain CSS, not Sass, so your app doesn't need Sass to use it. Table widths are handled by CSS now, not Javascript.
+
+- **Breaking:** load the CSS file `browse_everything` in place of
+  `browse_everything/browse_everything_bootstrap3` or `browse_everything/browse_everything_bootstrap4`.
+
 - Added: `bootstrap` and `jQuery` options for `BrowseEverything.bootstrapModal` and
   `$(button).browseEverything`, for when browse-everything can't find your app's Bootstrap or
   misidentifies its version.

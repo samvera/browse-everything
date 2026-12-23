@@ -1,0 +1,219 @@
+/*
+ * browse-everything's layout, for every app: with Bootstrap 3, 4 or 5, or without Bootstrap.
+ *
+ * It doesn't style buttons, links, menus or fonts. Those look the way they do in the rest of the app,
+ * from Bootstrap or the app's own CSS.
+ *
+ * Plain CSS, not Sass, so any app can load it. Some apps @import it from their own Sass, though, so
+ * avoid anything the old sassc compiler can't read, such as min() or max().
+ *
+ * Sizes are in em, not rem, because Bootstrap 3 sets 1rem to 10px.
+ */
+
+/* ----- Header, with the provider menu ----- */
+
+.ev-root .ev-header {
+  padding: 8px;
+}
+
+.ev-root .ev-providers form {
+  display: flex;
+  align-items: center;
+}
+
+.ev-root .ev-providers label {
+  margin: 0 .5em 0 0;
+}
+
+.ev-root .ev-select {
+  width: auto;
+}
+
+/* ----- File list ----- */
+
+.ev-root .ev-body {
+  position: relative; /* for .loading-progress */
+}
+
+.ev-root .ev-files {
+  height: 50vh;
+  overflow: auto;
+  container-type: inline-size; /* for the @container rules below */
+}
+
+/* Shown instead of the list, for a provider the user hasn't connected to yet */
+.ev-root .ev-auth-prompt {
+  padding: 8px;
+}
+
+/* Column widths come from the header cells, and don't change as folders are opened. The min-width is
+   for browsers without container queries (before about 2023): in a narrow space, the list scrolls
+   sideways there. */
+.ev-root .ev-files table {
+  width: 100%;
+  min-width: 48em;
+  table-layout: fixed;
+  border-collapse: collapse;
+  line-height: 1;
+}
+
+/* Name has no width, so it takes the space the others leave */
+.ev-root .ev-files th:nth-child(2) { width: 4.5em; } /* Select All? */
+.ev-root .ev-files th:nth-child(3) { width: 6.5em; } /* Size */
+.ev-root .ev-files th:nth-child(4) { width: 11em; } /* Kind */
+.ev-root .ev-files th:nth-child(5) { width: 9em; } /* Modified */
+
+/* In narrow spaces, hide the less important columns. These go by the width of the file list, not the
+   window, so they work inline and in a modal. */
+@container (max-width: 48em) {
+  .ev-root .ev-files table {
+    min-width: 0;
+  }
+
+  /* Kind and Modified */
+  .ev-root .ev-files th:nth-child(4),
+  .ev-root .ev-files td:nth-child(4),
+  .ev-root .ev-files th:nth-child(5),
+  .ev-root .ev-files td:nth-child(5) {
+    display: none;
+  }
+}
+
+@container (max-width: 28em) {
+  /* Size */
+  .ev-root .ev-files th:nth-child(3),
+  .ev-root .ev-files td:nth-child(3) {
+    display: none;
+  }
+}
+
+.ev-root .ev-files thead {
+  background-color: rgba(128, 128, 128, .25); /* see-through, to suit light and dark pages */
+}
+
+.ev-root .ev-files th {
+  padding: .5em .25em;
+  text-align: left;
+}
+
+.ev-root .ev-files td {
+  padding: .3em .25em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ----- The tree: indentation, expanders and icons (see tree.js) ----- */
+
+/* tree.js sets --ev-depth on each row: 0 for the top level, 1 inside a folder, and so on */
+.ev-root .indenter {
+  display: inline-block;
+  box-sizing: content-box;
+  width: 1.2em;
+  padding-left: calc(var(--ev-depth) * 1.2em);
+}
+
+.ev-root .indenter a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A triangle, made of borders: pointing right, or down when the folder is open */
+.ev-root .indenter a::before {
+  content: "";
+  display: inline-block;
+  margin-left: .3em;
+  border: .3em solid transparent;
+  border-left: .45em solid;
+  border-right-width: 0;
+  opacity: .6;
+}
+
+.ev-root .expanded .indenter a::before {
+  margin-left: .2em;
+  border: .3em solid transparent;
+  border-top: .45em solid;
+  border-bottom-width: 0;
+}
+
+.ev-root .file,
+.ev-root .folder {
+  padding: .2em 0 .2em 1.5em;
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: 1.1em 1.1em;
+}
+
+.ev-root .file {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5.5h8l3 3v12h-11z' fill='%23fafafa' stroke='%23999'/%3E%3Cpath d='M10.5.5v3h3M5 6.5h6M5 9h6M5 11.5h6' fill='none' stroke='%23999'/%3E%3C/svg%3E");
+}
+
+.ev-root .folder {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M.5 13.5v-11h5l1.5 2h8.5v9z' fill='%23f7d774' stroke='%23c9982b'/%3E%3Cpath d='M1 6.5h14' stroke='%23c9982b'/%3E%3C/svg%3E");
+}
+
+/* ----- Footer, with the number of files selected and the buttons ----- */
+
+.ev-root .ev-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+}
+
+/* ----- Loading ----- */
+
+.ev-root .loading {
+  pointer-events: none;
+  opacity: .2;
+}
+
+.ev-root .loading-progress {
+  position: absolute;
+  top: 8em;
+  left: 4em;
+}
+
+.ev-root .loading-progress.hidden {
+  display: none;
+}
+
+/* Massively large text instead of something more artistic */
+.ev-root .loading-text {
+  font-size: 4em;
+}
+
+/* ----- Text for screen readers only ----- */
+
+.ev-root .ev-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/*
+ * ----- Only in a Bootstrap modal -----
+ *
+ * There, .ev-root is also Bootstrap's .modal-content, and .ev-body its .modal-body.
+ */
+
+.ev-root.modal-content .ev-files {
+  height: calc(90vh - 150px); /* most of the window */
+}
+
+.ev-root .modal-body {
+  padding: 0;
+}
+
+/* Bootstrap 3's clearfix, which would take up space in our flex footer */
+.ev-root .modal-footer::before,
+.ev-root .modal-footer::after {
+  content: none;
+}

@@ -15,7 +15,6 @@ module BrowseEverything
     # Sprockets::Rails::Helper::AssetNotPrecompiledError.
     initializer 'browse_everything.assets' do |app|
       if app.config.respond_to?(:assets)
-        app.config.assets.paths << root.join('vendor', 'assets', 'stylesheets')
         app.config.assets.precompile += %w[browse_everything.js browse_everything/modal.js browse_everything.css]
       end
     end

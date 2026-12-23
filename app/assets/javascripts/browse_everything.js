@@ -248,7 +248,7 @@
         // popup's page (browse_everything/auth.html.erb) fires ev.refresh on this page and
         // closes itself, and the file list refreshes.
         event.preventDefault();
-        window.open(el.getAttribute('href'));
+        window.open(el.getAttribute('data-ev-auth-url'));
       }
     }
 
@@ -281,13 +281,13 @@
         const html = await request(withQuery(select.value, { accept: this.opts.accept, context: this.opts.context }));
         const files = this.find('.ev-files');
         if (!files) { return; }
-        // If focus is in the content being replaced, as on a provider's Connect link the user just
+        // If focus is in the content being replaced, as on a provider's Connect button the user just
         // used, it would be lost, so move it into the new content.
         const takeFocus = this.focusOnLoad || files.contains(document.activeElement);
         files.innerHTML = html;
         this.indicateSelected();
         this.setupTable();
-        const focusEl = this.find('#provider_auth, #file-list tr'); // Connect link, or first row
+        const focusEl = this.find('#provider_auth, #file-list tr'); // Connect button, or first row
         if (takeFocus && focusEl) { focusEl.focus(); }
       } catch (error) {
         if (!(error instanceof RequestError)) { throw error; }
@@ -308,7 +308,6 @@
       this.tree = null;
       if (!table) { return; }
       this.tree = new Tree(table, (node) => this.loadFolder(node));
-      this.sizeColumns();
     }
 
     // Loads a folder's contents, when the tree expands it
@@ -319,7 +318,6 @@
         const html = await request(withQuery(node.id, { parent: node.id, accept: this.opts.accept, context: this.opts.context }));
         if (this.tree !== tree || !tree.node(node.id)) { return; } // list reloaded meanwhile
         tree.addChildren(node, rowElementsFromTableHtml(html));
-        this.sizeColumns();
         this.indicateSelected();
         // A folder expanded by checking its "select all": select what was just loaded
         const selectAllBox = node.row.querySelector('input.ev-select-all');
@@ -483,21 +481,6 @@
       for (const el of container.querySelectorAll('.ev-browser')) { el.classList.toggle('loading', loading); }
       for (const button of container.querySelectorAll('.ev-submit')) { button.disabled = loading; }
     }
-
-    // Fits the table, and its name column, to the width of the file browser
-    sizeColumns() {
-      const table = this.find('table#file-list');
-      const files = this.find('.ev-files');
-      // clientWidth is 0 if we're hidden, e.g. inline in an inactive tab
-      if (!table || !files || files.clientWidth === 0) { return; }
-      const style = window.getComputedStyle(files);
-      const width = files.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      table.style.width = `${width}px`;
-      for (const cell of table.querySelectorAll('.ev-file, .ev-container')) {
-        cell.style.width = `${width * 0.4}px`;
-        cell.style.maxWidth = `${width * 0.4}px`;
-      }
-    }
   }
 
   // =========================================================================================
@@ -624,10 +607,6 @@
 
   onPageLoad(setupPage);
   onPageLoad(checkForModalFile);
-
-  window.addEventListener('resize', () => {
-    for (const fileBrowser of attachedFileBrowsers) { fileBrowser.sizeColumns(); }
-  });
 
   // The ev.refresh event on document reloads the file list. The OAuth popup fires it when
   // the user has authorized a provider, and apps can fire it too.

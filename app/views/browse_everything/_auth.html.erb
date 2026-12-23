@@ -1,3 +1,5 @@
-<h2><%=t('browse_everything.auth_prompt.head', provider: provider.name)%></h2>
-<p><%=t('browse_everything.auth_prompt.text', provider: provider.name)%></p>
-<p><%= link_to t('browse_everything.auth_prompt.button_text', provider: provider.name), auth_link, class:"btn btn-primary ev-auth", target:'blank', id:'provider_auth' %></p>
+<div class="ev-auth-prompt">
+  <h2><%=t('browse_everything.auth_prompt.head', provider: provider.name)%></h2>
+  <p><%=t('browse_everything.auth_prompt.text', provider: provider.name)%></p>
+  <p><%= button_tag t('browse_everything.auth_prompt.button_text', provider: provider.name), type: 'button', class: 'ev-auth ev-button ev-button--primary btn btn-primary', id: 'provider_auth', data: { ev_auth_url: auth_link } %></p>
+</div>

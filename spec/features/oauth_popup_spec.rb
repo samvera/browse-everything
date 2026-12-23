@@ -61,16 +61,16 @@ describe 'Connecting to an OAuth provider in a popup', type: :feature, js: true 
       open_be_dialog
 
       select 'Dropbox', from: 'provider-select'
-      expect(page).to have_link('Connect to Dropbox')
+      expect(page).to have_button('Connect to Dropbox')
       wait_until_be_loaded
 
       record_popups
-      click_link('Connect to Dropbox')
+      click_button('Connect to Dropbox')
 
       wait_for('the OAuth popup to open') { evaluate_script('window.testPopups.length') == 1 }
       wait_for('the OAuth popup to close itself') { evaluate_script('window.testPopups[0].closed') }
       expect(page).to have_link('fake.pdf')
-      expect(page).not_to have_link('Connect to Dropbox')
+      expect(page).not_to have_button('Connect to Dropbox')
     end
   end
 
@@ -78,15 +78,6 @@ describe 'Connecting to an OAuth provider in a popup', type: :feature, js: true 
     before do
       visit '/'
       click_link('Enter Test App (Turbolinks)')
-    end
-
-    it_behaves_like 'OAuth popup'
-  end
-
-  context 'without Turbolinks' do
-    before do
-      visit '/'
-      click_link('Enter Test App (No Turbolinks)')
     end
 
     it_behaves_like 'OAuth popup'
