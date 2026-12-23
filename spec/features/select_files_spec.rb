@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 # Choosing files in the browse-everything modal, in headless Chrome, on the dummy app's
-# /turbolinks/modal and /turbo/modal pages. Each page's "Browse" button has data-toggle="browse-everything"
+# /turbolinks/modal, /turbo/modal and /bundled/modal pages. Each page's "Browse" button has data-toggle="browse-everything"
 # and data-target="#main_form"; its done() callback writes "N items selected" to #status,
 # and its cancel() callback shows a "Canceled!" alert.
 #
-# Pages load, and set up their buttons, differently with Turbo and Turbolinks, so the basics are
-# checked each way. The rest works the same however the page loaded, so it's checked once.
+# These pages load browse-everything in different ways, with and without jQuery (see the dummy app's
+# PagesController), so the basics are checked on each. The rest works the same however the page
+# loaded, so it's checked once.
 #
 # The file_system provider is pointed at spec/fixtures/file_system:
 #
@@ -83,6 +84,11 @@ describe 'Choosing files', type: :feature, js: true do
 
     it_behaves_like 'choosing files'
 
+    it 'runs with no jQuery on the page' do
+      open_be_dialog
+      expect(evaluate_script('typeof window.jQuery')).to eq('undefined')
+    end
+
     it 'lists the provider top-level files and folders' do
       open_be_dialog
 
@@ -114,7 +120,7 @@ describe 'Choosing files', type: :feature, js: true do
     it 'calls the show callback once the modal markup is complete' do
       expect(page).to have_button('Browse') # wait for the page before running a script in it
       execute_script(<<~JS)
-        $('#browse-btn').browseEverything().show(function() {
+        BrowseEverything.bootstrapModal(document.getElementById('browse-btn')).show(function() {
           window.footersAtShow = document.querySelectorAll('#browse-everything .modal-content .modal-footer').length;
         });
       JS
@@ -189,6 +195,13 @@ describe 'Choosing files', type: :feature, js: true do
       visit '/'
       click_link('Enter Test App (Turbolinks)')
     end
+
+    it_behaves_like 'choosing files'
+  end
+
+  # Not run by default: see spec_helper.rb
+  context 'when installed with npm and bundled with esbuild', :npm_package do
+    before { visit '/bundled/modal' }
 
     it_behaves_like 'choosing files'
   end

@@ -22,6 +22,10 @@
   Bootstrap JavaScript. Use `BrowseEverything.mount(container, options)` or the
   `data-browse-everything-inline` attribute. See the README.
 
+- Added: the JavaScript can be loaded with importmap-rails, and with JavaScript bundlers such as esbuild
+  or Vite by installing it as an npm package from GitHub. Your app logs a warning when it starts if the
+  package and the gem are different versions. See the README.
+
 - Added: CSS rewrite. the CSS supports Bootstrap 5, and apps without Bootstrap. All of browse-everything's CSS is now plain CSS, not Sass, so your app doesn't need Sass to use it. Table widths are handled by CSS now, not Javascript.
 
 - **Breaking:** load the CSS file `browse_everything` in place of

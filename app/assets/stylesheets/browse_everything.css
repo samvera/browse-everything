@@ -98,9 +98,9 @@
   text-overflow: ellipsis;
 }
 
-/* ----- The tree: indentation, expanders and icons (see tree.js) ----- */
+/* ----- The tree: indentation, expanders and icons (see Tree in browse_everything.js) ----- */
 
-/* tree.js sets --ev-depth on each row: 0 for the top level, 1 inside a folder, and so on */
+/* The JavaScript sets --ev-depth on each row: 0 for the top level, 1 inside a folder, and so on */
 .ev-root .indenter {
   display: inline-block;
   box-sizing: content-box;

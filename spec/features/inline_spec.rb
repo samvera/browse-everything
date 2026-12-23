@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # browse-everything shown inline in the page, not in a modal, in headless Chrome. The dummy
-# app's /plain pages load no jQuery and no Bootstrap JavaScript; its /turbo pages do load
-# them, along with Turbo.
+# app's /plain pages load no jQuery and no Bootstrap JavaScript; its /turbo pages load
+# Turbo and Bootstrap.
 #
 # The file_system provider is pointed at spec/fixtures/file_system; its contents are listed in
 # select_files_spec.rb.
@@ -36,6 +36,8 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
     it 'browses, expands a folder, selects and submits' do
       wait_for_inline_browser
       expect(page).not_to have_css('#browse-everything', visible: :all) # no modal
+      # Our CSS is loaded: a table's default is auto
+      expect(find('#browser table#file-list')).to match_style('table-layout' => 'fixed')
 
       click_link('dir_1')
       expect(page).to have_css("#{row_selector('dir_1')}.expanded")
@@ -338,5 +340,12 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
         expect(page).to have_css('#browser .ev-root', count: 1)
       end
     end
+  end
+
+  # Not run by default: see spec_helper.rb
+  describe 'when installed with npm and bundled with esbuild', :npm_package do
+    before { visit '/bundled/inline' }
+
+    it_behaves_like 'choosing files inline'
   end
 end

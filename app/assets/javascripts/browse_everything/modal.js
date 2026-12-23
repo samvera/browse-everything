@@ -2,8 +2,10 @@
 //
 // Shows browse-everything in a Bootstrap 3, 4 or 5 modal, opened by a button.
 //
-// Apps that use the modal load this file, which includes the core, browse_everything.js (the
-// require above). Apps that only show browse-everything inline load just the core.
+// It needs the core, browse_everything.js, to have run first. With Sprockets, the require above
+// includes it, so apps that use the modal load just this file. importmap and JavaScript bundlers
+// ignore the require, so there apps import both: "browse-everything", then "browse-everything/modal".
+// Apps that only show browse-everything inline load just the core.
 //
 // Buttons are set up in one of three ways, which all go through setupModalButton:
 //   - data attributes: data-toggle="browse-everything" buttons, found when the page loads
@@ -15,6 +17,9 @@
   'use strict';
 
   const BrowseEverything = window.BrowseEverything;
+  if (!BrowseEverything) {
+    throw new Error('browse-everything: import "browse-everything" before "browse-everything/modal".');
+  }
   const { FileBrowser, onPageLoad } = BrowseEverything.internals;
 
   // Loading this file twice would set up every page event listener twice.

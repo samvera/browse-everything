@@ -1,0 +1,18 @@
+{
+  "name": "browse-everything",
+  "version": "2.0.0-alpha.2",
+  "private": true,
+  "description": "Front end for the browse-everything Ruby gem, installed from GitHub (not published to npm)",
+  "homepage": "https://github.com/samvera/browse-everything",
+  "repository": "github:samvera/browse-everything",
+  "license": "Apache-2.0",
+  "files": [
+    "app/assets/javascripts",
+    "app/assets/stylesheets"
+  ],
+  "exports": {
+    ".": "./app/assets/javascripts/browse_everything.js",
+    "./modal": "./app/assets/javascripts/browse_everything/modal.js",
+    "./browse_everything.css": "./app/assets/stylesheets/browse_everything.css"
+  }
+}
