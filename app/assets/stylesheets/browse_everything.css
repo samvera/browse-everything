@@ -46,12 +46,9 @@
   padding: 8px;
 }
 
-/* Column widths come from the header cells, and don't change as folders are opened. The min-width is
-   for browsers without container queries (before about 2023): in a narrow space, the list scrolls
-   sideways there. */
+/* Column widths come from the header cells, and don't change as folders are opened. */
 .ev-root .ev-files table {
   width: 100%;
-  min-width: 48em;
   table-layout: fixed;
   border-collapse: collapse;
   line-height: 1;
@@ -64,12 +61,9 @@
 .ev-root .ev-files th:nth-child(5) { width: 9em; } /* Modified */
 
 /* In narrow spaces, hide the less important columns. These go by the width of the file list, not the
-   window, so they work inline and in a modal. */
-@container (max-width: 48em) {
-  .ev-root .ev-files table {
-    min-width: 0;
-  }
-
+   window, so they work inline and in a modal. 750px is a bit less than a full-size large Bootstrap
+   modal (800px), so nothing is hidden there. */
+@container (max-width: 750px) {
   /* Kind and Modified */
   .ev-root .ev-files th:nth-child(4),
   .ev-root .ev-files td:nth-child(4),
