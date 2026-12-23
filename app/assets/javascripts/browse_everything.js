@@ -411,11 +411,12 @@
       const select = this.find('.ev-providers select');
       if (!select) { return; }
 
+      const url = select.value;
       this.setLoadingIndicator(true);
       try {
-        const html = await request(withQuery(select.value, { accept: this.opts.accept, context: this.opts.context }));
+        const html = await request(withQuery(url, { accept: this.opts.accept, context: this.opts.context }));
         const files = this.find('.ev-files');
-        if (!files) { return; }
+        if (!files || select.value !== url) { return; } // another provider was chosen meanwhile
         // If focus is in the content being replaced, as on a provider's Connect button the user just
         // used, it would be lost, so move it into the new content.
         const hadFocus = files.contains(document.activeElement);
@@ -427,7 +428,7 @@
       } catch (error) {
         if (!(error instanceof RequestError)) { throw error; }
         const files = this.find('.ev-files');
-        if (!files) { return; }
+        if (!files || select.value !== url) { return; }
         const message = error.responseText.includes('Refresh token has expired') ?
           'Your session has expired. Please clear your cookies.' : error.responseText;
         files.innerHTML = `<div role="alert">${message}</div>`; // an alert, so screen readers read it out

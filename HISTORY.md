@@ -53,6 +53,9 @@
     overrides them, update your copies. The provider menu's id is no longer `provider-select`, but
     different each time: find it by its label, "Source:", or its class, `ev-select`.
 
+- Fix: if you choose another provider while one is still loading, the first one's files no longer
+  replace the second's when they arrive.
+
 - Drop support for Rails older than 7.2.0.
 
 - Turbo (Hotwire) support:

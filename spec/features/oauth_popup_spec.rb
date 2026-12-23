@@ -86,6 +86,28 @@ describe 'Connecting to an OAuth provider in a popup', type: :feature, js: true 
       wait_until_be_loaded
       expect(page).to have_css('.ev-providers select:focus')
     end
+
+    it 'ignores a response for a provider that is no longer chosen' do
+      # Hold back each response until we release it
+      execute_script(<<~JS)
+        var realFetch = window.fetch;
+        window.release = [];
+        window.fetch = function(url, options) {
+          return new Promise(function(resolve) {
+            release.push(function() { resolve(realFetch(url, options)); });
+          });
+        };
+      JS
+      select 'Dropbox', from: 'Source:'
+      select 'File System', from: 'Source:'
+      execute_script('release[1]()')
+      expect(page).to have_css('.ev-browser.loading') # still waiting for Dropbox
+      execute_script('release[0]()')
+      wait_until_be_loaded
+
+      expect(page).to have_link('file_1.pdf')
+      expect(page).not_to have_button('Connect to Dropbox')
+    end
   end
 
   context 'with Turbolinks' do
