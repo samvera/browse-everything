@@ -74,6 +74,20 @@ describe 'Connecting to an OAuth provider in a popup', type: :feature, js: true 
     end
   end
 
+  describe 'changing provider' do
+    before do
+      visit '/turbo/modal'
+      open_be_dialog
+    end
+
+    it 'leaves keyboard focus in the provider menu' do
+      find_field('Source:').send_keys('D') # typing in a menu chooses the option starting with it
+      expect(page).to have_button('Connect to Dropbox')
+      wait_until_be_loaded
+      expect(page).to have_css('.ev-providers select:focus')
+    end
+  end
+
   context 'with Turbolinks' do
     before do
       visit '/'

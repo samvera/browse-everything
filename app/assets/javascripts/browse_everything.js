@@ -317,11 +317,10 @@
     }
 
     // Shows the file browser in container. With focusOnLoad, keyboard focus moves into the file
-    // list each time it loads: right for a modal, but inline it would take focus from the page.
+    // list when it first loads. Normally used only in modal.
     async attach(container, { focusOnLoad } = {}) {
       this.detach();
       this.container = container;
-      this.focusOnLoad = focusOnLoad;
       // A page restored from the Turbo cache has a dead copy of an earlier file browser. Remove
       // it, but leave anything else, such as a loading message from the app, until ours loads.
       for (const el of container.querySelectorAll('.ev-root')) { el.remove(); }
@@ -337,7 +336,7 @@
 
       // Call refresh to get the actual contents of the file browser for
       // selected provider, happens async with loading message.
-      this.refresh();
+      this.refresh({ takeFocus: focusOnLoad });
     }
 
     detach() {
@@ -406,8 +405,9 @@
       }
     }
 
-    // Loads or reloads the file list for the provider chosen in the provider <select>
-    async refresh() {
+    // Loads or reloads the file list for the provider chosen in the provider <select>. With
+    // takeFocus, moves keyboard focus into it.
+    async refresh({ takeFocus } = {}) {
       const select = this.find('.ev-providers select');
       if (!select) { return; }
 
@@ -418,12 +418,12 @@
         if (!files) { return; }
         // If focus is in the content being replaced, as on a provider's Connect button the user just
         // used, it would be lost, so move it into the new content.
-        const takeFocus = this.focusOnLoad || files.contains(document.activeElement);
+        const hadFocus = files.contains(document.activeElement);
         files.innerHTML = html;
         this.indicateSelected();
         this.setupTable();
         const focusEl = this.find('#provider_auth, #file-list'); // Connect button, or the table
-        if (takeFocus && focusEl) { focusEl.focus(); }
+        if ((takeFocus || hadFocus) && focusEl) { focusEl.focus(); }
       } catch (error) {
         if (!(error instanceof RequestError)) { throw error; }
         const files = this.find('.ev-files');
