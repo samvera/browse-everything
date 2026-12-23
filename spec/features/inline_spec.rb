@@ -143,7 +143,7 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
         document.querySelector('#browser a.ev-link').focus();
         document.dispatchEvent(new CustomEvent('ev.refresh'));
       JS
-      expect(page).to have_css('#browser #file-list tr:focus')
+      expect(page).to have_css('#browser #file-list:focus')
     end
 
     it 'calls the cancel callback and clears the selection' do

@@ -114,7 +114,7 @@ describe 'Choosing files', type: :feature, js: true do
 
     it 'moves keyboard focus into the file list' do
       open_be_dialog
-      expect(page).to have_css('#file-list tr:focus')
+      expect(page).to have_css('#file-list:focus')
     end
 
     it 'calls the show callback once the modal markup is complete' do

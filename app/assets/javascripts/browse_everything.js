@@ -415,7 +415,7 @@
         files.innerHTML = html;
         this.indicateSelected();
         this.setupTable();
-        const focusEl = this.find('#provider_auth, #file-list tr'); // Connect button, or first row
+        const focusEl = this.find('#provider_auth, #file-list'); // Connect button, or the table
         if (takeFocus && focusEl) { focusEl.focus(); }
       } catch (error) {
         if (!(error instanceof RequestError)) { throw error; }

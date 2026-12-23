@@ -1,6 +1,6 @@
   <table id="file-list" tabindex="-1" title="Choose files to upload from the table below" aria-live="polite">
     <thead>
-      <tr tabindex="-1">
+      <tr>
         <th>Name</th>
         <th>Select All?</th>
         <th>Size</th>
@@ -20,8 +20,7 @@
          <% disabled = file.size > max_size %>
       <% end %>
 
-      <tr tabindex="-1"
-          data-ev-location="<%= file.location %>"
+      <tr data-ev-location="<%= file.location %>"
           data-tt-id="<%= path %>"
           data-tt-parent-id="<%= parent %>"
           data-tt-branch="<%= file.container? ? 'true' : 'false' %>">
