@@ -43,6 +43,10 @@
   `.ev-root` element holding `.ev-header`, `.ev-body` and `.ev-footer`. If your app overrides this
   view, update your copy.
 
+- Accessibility improvements, in the modal and inline:
+  - Files and folders have names that screen readers can read.
+  - **Breaking:** the markup of the `_files` view changed. If your app overrides it, update your copy.
+
 - Drop support for Rails older than 7.2.0.
 
 - Turbo (Hotwire) support:

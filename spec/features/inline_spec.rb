@@ -260,6 +260,26 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
     end
   end
 
+  describe 'accessibility' do
+    before do
+      visit '/plain/inline_mount'
+      wait_for_inline_browser
+    end
+
+    # The name a screen reader reads out for the element
+    def accessible_name(element)
+      element.native.accessible_name.squish
+    end
+
+    it 'names the links after their file or folder' do
+      file = find(row_selector('file_1.pdf'))
+      expect(accessible_name(file.find('a.ev-link'))).to eq('file_1.pdf , file')
+
+      folder = find(row_selector('dir_1'))
+      expect(accessible_name(folder.find('a.ev-link'))).to eq('dir_1 , folder')
+    end
+  end
+
   describe 'data-browse-everything-inline' do
     before { visit '/plain/inline_data_attributes' }
 
