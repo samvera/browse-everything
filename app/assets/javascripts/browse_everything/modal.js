@@ -82,7 +82,7 @@
     if (!document.getElementById('browse-everything')) {
       document.body.insertAdjacentHTML('beforeend', `
         <div id="browse-everything" class="ev-browser modal" tabindex="-1" role="dialog"
-             aria-live="polite" aria-labelledby="beModalLabel">
+             aria-labelledby="beModalLabel">
           <div class="modal-dialog modal-lg" role="document"></div>
         </div>`);
     }

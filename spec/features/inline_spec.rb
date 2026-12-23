@@ -301,6 +301,12 @@ describe 'Showing browse-everything inline', type: :feature, js: true do
       folder.find('a.ev-link').send_keys(:enter)
       expect(folder).to have_css('a.ev-link[aria-expanded="false"]:focus')
     end
+
+    it 'announces loading and the number of files selected' do
+      expect(page).to have_css('.ev-loading-status[role="status"]', text: 'Finished loading', visible: :all)
+      find(row_selector('file_1.pdf')).check
+      expect(page).to have_css('.ev-status[role="status"]', text: '1 file selected')
+    end
   end
 
   describe 'data-browse-everything-inline' do

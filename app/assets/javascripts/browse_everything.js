@@ -615,6 +615,12 @@
       for (const el of container.querySelectorAll('.loading-progress')) { el.classList.toggle('hidden', !loading); }
       for (const el of container.querySelectorAll('.ev-browser')) { el.classList.toggle('loading', loading); }
       for (const button of container.querySelectorAll('.ev-submit')) { button.disabled = loading; }
+
+      // Visually hidden text for screen-readers to announce current status, update with status
+      const status = loading ? 'Loading' : 'Finished loading';
+      for (const el of container.querySelectorAll('.ev-loading-status')) {
+        if (el.textContent !== status) { el.textContent = status; } // only if changed, so it isn't repeated
+      }
     }
   }
 

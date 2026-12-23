@@ -12,10 +12,12 @@
     </div>
   </div>
   <div class="ev-body" tabindex="-1">
-    <div class="loading-progress" aria-live="assertive">
+    <div class="loading-progress">
       <span class="loading-text">Loading...</span>
     </div>
-    <div class="ev-browser" aria-live="polite">
+    <%# Tells screen readers when loading starts and finishes. The JavaScript sets the text. %>
+    <span class="ev-loading-status ev-visually-hidden sr-only visually-hidden" role="status"></span>
+    <div class="ev-browser">
       <div class="ev-files list">
         <% if provider.present? %>
           <% if provider.authorized? %>
@@ -33,7 +35,7 @@
     </div>
   </div>
   <div class="ev-footer">
-    <span class="ev-status">0 files selected</span>
+    <span class="ev-status" role="status">0 files selected</span>
     <%= form_tag '#', :class => "ev-submit-form form-horizontal", :data => { :resolver => browse_everything_engine.resolver_path } do %>
       <input type="hidden" name="context" value=""/>
       <button class="ev-cancel ev-button ev-button--danger btn btn-danger"><%= t('browse_everything.modal_form.cancel')%></button>
